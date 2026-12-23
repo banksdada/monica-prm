@@ -16,7 +16,7 @@ WORKDIR /app
 COPY package.json yarn.lock .yarnrc.yml ./
 COPY .yarn/releases ./.yarn/releases
 ENV HUSKY=0
-RUN corepack enable && yarn install --immutable
+RUN node .yarn/releases/yarn-4.6.0.cjs install --immutable
 
 COPY . .
 RUN yarn run build
