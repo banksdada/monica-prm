@@ -6,6 +6,7 @@ use App\Interfaces\ServiceInterface;
 use App\Models\Company;
 use App\Models\Contact;
 use App\Models\Deal;
+use App\Models\DealActivity;
 use App\Services\BaseService;
 use Carbon\Carbon;
 
@@ -59,6 +60,8 @@ class CreateDeal extends BaseService implements ServiceInterface
         $this->validateContactAndCompanyBelongToVault();
 
         $this->createDeal();
+
+        (new RecordDealActivity)->execute($this->deal, $this->author, DealActivity::TYPE_CREATED);
 
         return $this->deal;
     }

@@ -24,25 +24,28 @@ Use `read` only when a service just displays data.
 
 ## Endpoints
 
-| Method    | Path                                      | Ability | Description                             |
-| --------- | ----------------------------------------- | ------- | --------------------------------------- |
-| GET       | `/api/user`                               | read    | authenticated user                      |
-| GET       | `/api/users`                              | read    | users of the account                    |
-| GET       | `/api/vaults`                             | read    | list vaults                             |
-| POST      | `/api/vaults`                             | write   | create a vault                          |
-| GET       | `/api/vaults/{vault}`                     | read    | one vault                               |
-| PUT       | `/api/vaults/{vault}`                     | write   | update a vault                          |
-| DELETE    | `/api/vaults/{vault}`                     | write   | delete a vault                          |
-| GET       | `/api/vaults/{vault}/deals`               | read    | list deals (`?stage=`, `?limit=`)       |
-| POST      | `/api/vaults/{vault}/deals`               | write   | create a deal                           |
-| GET       | `/api/vaults/{vault}/deals/{deal}`        | read    | one deal                                |
-| PUT/PATCH | `/api/vaults/{vault}/deals/{deal}`        | write   | update a deal (partial updates allowed) |
-| PUT       | `/api/vaults/{vault}/deals/{deal}/stage`  | write   | move a deal to another stage            |
-| DELETE    | `/api/vaults/{vault}/deals/{deal}`        | write   | delete a deal                           |
-| GET       | `/api/vaults/{vault}/companies`           | read    | list companies                          |
-| GET       | `/api/vaults/{vault}/companies/{company}` | read    | one company                             |
-| GET       | `/api/vaults/{vault}/contacts`            | read    | list contacts                           |
-| GET       | `/api/vaults/{vault}/contacts/{contact}`  | read    | one contact                             |
+| Method    | Path                                                     | Ability | Description                             |
+| --------- | -------------------------------------------------------- | ------- | --------------------------------------- |
+| GET       | `/api/user`                                              | read    | authenticated user                      |
+| GET       | `/api/users`                                             | read    | users of the account                    |
+| GET       | `/api/vaults`                                            | read    | list vaults                             |
+| POST      | `/api/vaults`                                            | write   | create a vault                          |
+| GET       | `/api/vaults/{vault}`                                    | read    | one vault                               |
+| PUT       | `/api/vaults/{vault}`                                    | write   | update a vault                          |
+| DELETE    | `/api/vaults/{vault}`                                    | write   | delete a vault                          |
+| GET       | `/api/vaults/{vault}/deals`                              | read    | list deals (`?stage=`, `?limit=`)       |
+| POST      | `/api/vaults/{vault}/deals`                              | write   | create a deal                           |
+| GET       | `/api/vaults/{vault}/deals/{deal}`                       | read    | one deal                                |
+| PUT/PATCH | `/api/vaults/{vault}/deals/{deal}`                       | write   | update a deal (partial updates allowed) |
+| PUT       | `/api/vaults/{vault}/deals/{deal}/stage`                 | write   | move a deal to another stage            |
+| DELETE    | `/api/vaults/{vault}/deals/{deal}`                       | write   | delete a deal                           |
+| GET       | `/api/vaults/{vault}/deals/{deal}/activities`            | read    | activity timeline of a deal             |
+| POST      | `/api/vaults/{vault}/deals/{deal}/activities`            | write   | add a note to a deal                    |
+| DELETE    | `/api/vaults/{vault}/deals/{deal}/activities/{activity}` | write   | delete an activity                      |
+| GET       | `/api/vaults/{vault}/companies`                          | read    | list companies                          |
+| GET       | `/api/vaults/{vault}/companies/{company}`                | read    | one company                             |
+| GET       | `/api/vaults/{vault}/contacts`                           | read    | list contacts                           |
+| GET       | `/api/vaults/{vault}/contacts/{contact}`                 | read    | one contact                             |
 
 Deal stages: `lead`, `qualified`, `proposal`, `negotiation`, `won`, `lost`.
 

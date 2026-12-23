@@ -3,7 +3,9 @@
 namespace App\Domains\Vault\ManageDeals\Web\Controllers;
 
 use App\Domains\Vault\ManageDeals\Services\CreateDeal;
+use App\Domains\Vault\ManageDeals\Services\CreateDealActivity;
 use App\Domains\Vault\ManageDeals\Services\DestroyDeal;
+use App\Domains\Vault\ManageDeals\Services\DestroyDealActivity;
 use App\Domains\Vault\ManageDeals\Services\UpdateDeal;
 use App\Domains\Vault\ManageDeals\Services\UpdateDealStage;
 use App\Domains\Vault\ManageDeals\Web\ViewHelpers\DealIndexViewHelper;
@@ -82,8 +84,11 @@ class DealController extends Controller
 
         $deal = (new UpdateDeal)->execute($data);
 
+        $activity = $deal->activities()->with('author')->first();
+
         return response()->json([
             'data' => DealIndexViewHelper::dto($deal, Auth::user()),
+            'activity' => $activity !== null ? DealIndexViewHelper::dtoActivity($deal, $activity, Auth::user()) : null,
         ], 200);
     }
 
@@ -114,6 +119,42 @@ class DealController extends Controller
         ];
 
         (new DestroyDeal)->execute($data);
+
+        return response()->json([
+            'data' => true,
+        ], 200);
+    }
+
+    public function storeActivity(Request $request, string $vaultId, int $dealId)
+    {
+        $data = [
+            'account_id' => Auth::user()->account_id,
+            'author_id' => Auth::id(),
+            'vault_id' => $vaultId,
+            'deal_id' => $dealId,
+            'body' => $request->input('body'),
+        ];
+
+        $activity = (new CreateDealActivity)->execute($data);
+
+        $deal = Deal::where('vault_id', $vaultId)->findOrFail($dealId);
+
+        return response()->json([
+            'data' => DealIndexViewHelper::dtoActivity($deal, $activity->load('author'), Auth::user()),
+        ], 201);
+    }
+
+    public function destroyActivity(Request $request, string $vaultId, int $dealId, int $activityId)
+    {
+        $data = [
+            'account_id' => Auth::user()->account_id,
+            'author_id' => Auth::id(),
+            'vault_id' => $vaultId,
+            'deal_id' => $dealId,
+            'deal_activity_id' => $activityId,
+        ];
+
+        (new DestroyDealActivity)->execute($data);
 
         return response()->json([
             'data' => true,

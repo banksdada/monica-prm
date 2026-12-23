@@ -490,6 +490,9 @@ Route::middleware([
                 Route::put('{deal}', [DealController::class, 'update'])->name('update');
                 Route::put('{deal}/stage', [DealController::class, 'updateStage'])->name('stage.update');
                 Route::delete('{deal}', [DealController::class, 'destroy'])->name('destroy');
+
+                Route::post('{deal}/activities', [DealController::class, 'storeActivity'])->name('activity.store');
+                Route::delete('{deal}/activities/{activity}', [DealController::class, 'destroyActivity'])->name('activity.destroy');
             });
 
             // vault settings

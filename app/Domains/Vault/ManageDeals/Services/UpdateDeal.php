@@ -6,6 +6,7 @@ use App\Interfaces\ServiceInterface;
 use App\Models\Company;
 use App\Models\Contact;
 use App\Models\Deal;
+use App\Models\DealActivity;
 use App\Services\BaseService;
 use Carbon\Carbon;
 
@@ -83,7 +84,8 @@ class UpdateDeal extends BaseService implements ServiceInterface
 
     private function updateDeal(): void
     {
-        $stageChanged = $this->deal->stage !== $this->data['stage'];
+        $oldStage = $this->deal->stage;
+        $stageChanged = $oldStage !== $this->data['stage'];
 
         $this->deal->owner_id = $this->data['owner_id'] ?? $this->deal->owner_id;
         $this->deal->contact_id = $this->data['contact_id'] ?? null;
@@ -101,6 +103,13 @@ class UpdateDeal extends BaseService implements ServiceInterface
         }
 
         $this->deal->save();
+
+        if ($stageChanged) {
+            (new RecordDealActivity)->execute($this->deal, $this->author, DealActivity::TYPE_STAGE_CHANGED, null, [
+                'from' => $oldStage,
+                'to' => $this->deal->stage,
+            ]);
+        }
     }
 
     private function nextPosition(string $stage): int

@@ -6,6 +6,7 @@ use App\Helpers\DateHelper;
 use App\Models\Company;
 use App\Models\Contact;
 use App\Models\Deal;
+use App\Models\DealActivity;
 use App\Models\User;
 use App\Models\Vault;
 
@@ -108,6 +109,11 @@ class DealIndexViewHelper
     {
         return [
             'deal' => self::dto($deal, $user, withUrls: true),
+            'activities' => $deal->activities()
+                ->with('author')
+                ->get()
+                ->map(fn ($activity) => self::dtoActivity($deal, $activity, $user))
+                ->values(),
             'stages' => self::stages(),
             'contacts' => self::contacts($vault),
             'companies' => self::companies($vault),
@@ -117,6 +123,35 @@ class DealIndexViewHelper
             'url' => [
                 'index' => route('vault.deals.index', [
                     'vault' => $vault->id,
+                ]),
+                'activity_store' => route('vault.deals.activity.store', [
+                    'vault' => $vault->id,
+                    'deal' => $deal->id,
+                ]),
+            ],
+        ];
+    }
+
+    /**
+     * Represent a deal activity in the frontend.
+     */
+    public static function dtoActivity(Deal $deal, DealActivity $activity, User $user): array
+    {
+        return [
+            'id' => $activity->id,
+            'type' => $activity->type,
+            'body' => $activity->body,
+            'metadata' => $activity->metadata,
+            'author' => $activity->author !== null ? [
+                'id' => $activity->author->id,
+                'name' => $activity->author->name,
+            ] : null,
+            'created_at' => DateHelper::format($activity->created_at, $user),
+            'url' => [
+                'destroy' => route('vault.deals.activity.destroy', [
+                    'vault' => $deal->vault_id,
+                    'deal' => $deal->id,
+                    'activity' => $activity->id,
                 ]),
             ],
         ];

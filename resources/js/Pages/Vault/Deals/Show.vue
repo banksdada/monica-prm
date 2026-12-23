@@ -168,6 +168,73 @@
             <pretty-button :text="$t('Save')" :state="loadingState" :icon="'check'" />
           </div>
         </form>
+
+        <!-- activity timeline -->
+        <div class="mt-8">
+          <h2 class="mb-3 text-lg font-semibold text-gray-900 dark:text-gray-100">{{ $t('Activity') }}</h2>
+
+          <form
+            class="mb-5 rounded-lg border border-gray-200 bg-white p-4 dark:border-gray-700 dark:bg-gray-900"
+            @submit.prevent="addActivity()">
+            <errors :errors="activityForm.errors" />
+
+            <text-area
+              v-model="activityForm.body"
+              :label="$t('Add a note')"
+              :textarea-class="'block w-full'"
+              :maxlength="65535"
+              :required="true" />
+
+            <div class="mt-3 flex justify-end">
+              <pretty-button :text="$t('Add note')" :state="activityLoadingState" :icon="'plus'" />
+            </div>
+          </form>
+
+          <ul v-if="localActivities.length > 0" class="space-y-3">
+            <li
+              v-for="activity in localActivities"
+              :key="activity.id"
+              class="rounded-lg border border-gray-200 bg-white p-4 dark:border-gray-700 dark:bg-gray-900">
+              <div class="flex items-start justify-between gap-2">
+                <div>
+                  <p class="text-sm text-gray-900 dark:text-gray-100">
+                    <span v-if="activity.author" class="font-medium">{{ activity.author.name }}</span>
+                    <span class="text-gray-400"> · {{ activity.created_at }}</span>
+                  </p>
+
+                  <p
+                    v-if="activity.type === 'note'"
+                    class="mt-2 whitespace-pre-line text-sm text-gray-700 dark:text-gray-300">
+                    {{ activity.body }}
+                  </p>
+
+                  <p v-else-if="activity.type === 'stage_changed'" class="mt-2 text-sm text-gray-500">
+                    {{ $t('Moved from') }}
+                    <span class="font-medium">{{ stageLabel(activity.metadata?.from) }}</span>
+                    {{ $t('to') }}
+                    <span class="font-medium">{{ stageLabel(activity.metadata?.to) }}</span>
+                  </p>
+
+                  <p v-else-if="activity.type === 'created'" class="mt-2 text-sm text-gray-500">
+                    {{ $t('Deal created') }}
+                  </p>
+                </div>
+
+                <span
+                  class="cursor-pointer text-xs text-red-500 hover:text-red-900 dark:hover:text-red-100"
+                  @click="destroyActivity(activity)">
+                  {{ $t('Delete') }}
+                </span>
+              </div>
+            </li>
+          </ul>
+
+          <p
+            v-else
+            class="rounded-lg border border-gray-200 bg-white p-5 text-center text-sm text-gray-500 dark:border-gray-700 dark:bg-gray-900">
+            {{ $t('No activity yet.') }}
+          </p>
+        </div>
       </div>
     </main>
   </layout>
@@ -210,7 +277,13 @@ export default {
   data() {
     return {
       loadingState: '',
+      activityLoadingState: '',
       localDeal: null,
+      localActivities: [],
+      activityForm: {
+        body: '',
+        errors: [],
+      },
       form: {
         name: '',
         description: '',
@@ -228,6 +301,7 @@ export default {
 
   mounted() {
     this.localDeal = this.data.deal;
+    this.localActivities = this.data.activities;
 
     this.form.name = this.localDeal.name;
     this.form.description = this.localDeal.description ?? '';
@@ -267,12 +341,40 @@ export default {
         .then((response) => {
           this.flash(this.$t('The deal has been updated'), 'success');
           this.localDeal = response.data.data;
+          if (response.data.activity) {
+            this.localActivities.unshift(response.data.activity);
+          }
           this.loadingState = null;
         })
         .catch((error) => {
           this.loadingState = null;
           this.form.errors = error.response.data;
         });
+    },
+
+    addActivity() {
+      this.activityLoadingState = 'loading';
+
+      axios
+        .post(this.data.url.activity_store, { body: this.activityForm.body })
+        .then((response) => {
+          this.flash(this.$t('The note has been added'), 'success');
+          this.localActivities.unshift(response.data.data);
+          this.activityForm.body = '';
+          this.activityLoadingState = null;
+        })
+        .catch((error) => {
+          this.activityLoadingState = null;
+          this.activityForm.errors = error.response.data;
+        });
+    },
+
+    destroyActivity(activity) {
+      if (confirm(this.$t('Are you sure? This action cannot be undone.'))) {
+        axios.delete(activity.url.destroy).then(() => {
+          this.localActivities = this.localActivities.filter((x) => x.id !== activity.id);
+        });
+      }
     },
 
     destroy() {

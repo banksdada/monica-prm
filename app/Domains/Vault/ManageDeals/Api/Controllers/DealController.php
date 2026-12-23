@@ -3,12 +3,16 @@
 namespace App\Domains\Vault\ManageDeals\Api\Controllers;
 
 use App\Domains\Vault\ManageDeals\Services\CreateDeal;
+use App\Domains\Vault\ManageDeals\Services\CreateDealActivity;
 use App\Domains\Vault\ManageDeals\Services\DestroyDeal;
+use App\Domains\Vault\ManageDeals\Services\DestroyDealActivity;
 use App\Domains\Vault\ManageDeals\Services\UpdateDeal;
 use App\Domains\Vault\ManageDeals\Services\UpdateDealStage;
 use App\Http\Controllers\ApiController;
+use App\Http\Resources\DealActivityResource;
 use App\Http\Resources\DealResource;
 use App\Models\Deal;
+use App\Models\DealActivity;
 use App\Models\Vault;
 use Illuminate\Http\Request;
 use Knuckles\Scribe\Attributes\{BodyParam,QueryParam,Response,ResponseFromApiResource};
@@ -22,8 +26,8 @@ class DealController extends ApiController
 {
     public function __construct()
     {
-        $this->middleware('abilities:read')->only(['index', 'show']);
-        $this->middleware('abilities:write')->only(['store', 'update', 'updateStage', 'destroy']);
+        $this->middleware('abilities:read')->only(['index', 'show', 'activities']);
+        $this->middleware('abilities:write')->only(['store', 'update', 'updateStage', 'destroy', 'storeActivity', 'destroyActivity']);
 
         parent::__construct();
     }
@@ -180,5 +184,67 @@ class DealController extends ApiController
         (new DestroyDeal)->execute($data);
 
         return $this->respondObjectDeleted($dealId);
+    }
+
+    /**
+     * List the activity timeline of a deal.
+     *
+     * Get the notes and stage changes of a deal, most recent first.
+     */
+    #[QueryParam('limit', 'int', description: 'A limit on the number of objects to be returned. Limit can range between 1 and 100, and the default is 10.', required: false, example: 10)]
+    #[ResponseFromApiResource(DealActivityResource::class, DealActivity::class, collection: true)]
+    public function activities(Request $request, string $vaultId, int $dealId)
+    {
+        $vault = $request->user()->account->vaults()->findOrFail($vaultId);
+        $deal = $vault->deals()->findOrFail($dealId);
+
+        $activities = $deal->activities()
+            ->with('author')
+            ->paginate($this->getLimitPerPage());
+
+        return DealActivityResource::collection($activities);
+    }
+
+    /**
+     * Add a note to a deal.
+     *
+     * Adds a note to the activity timeline of the deal.
+     */
+    #[BodyParam('body', description: 'The content of the note.')]
+    #[ResponseFromApiResource(DealActivityResource::class, DealActivity::class, status: 201)]
+    public function storeActivity(Request $request, string $vaultId, int $dealId)
+    {
+        $data = [
+            'account_id' => $request->user()->account_id,
+            'author_id' => $request->user()->id,
+            'vault_id' => $vaultId,
+            'deal_id' => $dealId,
+            'body' => $request->input('body'),
+        ];
+
+        $activity = (new CreateDealActivity)->execute($data);
+
+        return new DealActivityResource($activity->load('author'));
+    }
+
+    /**
+     * Delete an activity from a deal.
+     *
+     * Removes a note or a stage change entry from the timeline of the deal.
+     */
+    #[Response(['deleted' => true, 'id' => 1])]
+    public function destroyActivity(Request $request, string $vaultId, int $dealId, int $activityId)
+    {
+        $data = [
+            'account_id' => $request->user()->account_id,
+            'author_id' => $request->user()->id,
+            'vault_id' => $vaultId,
+            'deal_id' => $dealId,
+            'deal_activity_id' => $activityId,
+        ];
+
+        (new DestroyDealActivity)->execute($data);
+
+        return $this->respondObjectDeleted($activityId);
     }
 }

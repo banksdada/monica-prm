@@ -30,6 +30,9 @@ Route::middleware('auth:sanctum')->name('api.')->group(function () {
     Route::prefix('vaults/{vault}')->group(function () {
         Route::apiResource('deals', DealController::class);
         Route::put('deals/{deal}/stage', [DealController::class, 'updateStage'])->name('deals.stage.update');
+        Route::get('deals/{deal}/activities', [DealController::class, 'activities'])->name('deals.activities.index');
+        Route::post('deals/{deal}/activities', [DealController::class, 'storeActivity'])->name('deals.activities.store');
+        Route::delete('deals/{deal}/activities/{activity}', [DealController::class, 'destroyActivity'])->name('deals.activities.destroy');
         Route::apiResource('companies', CompanyController::class)->only(['index', 'show']);
         Route::apiResource('contacts', ContactController::class)->only(['index', 'show']);
     });

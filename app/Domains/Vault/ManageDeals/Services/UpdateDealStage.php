@@ -4,6 +4,7 @@ namespace App\Domains\Vault\ManageDeals\Services;
 
 use App\Interfaces\ServiceInterface;
 use App\Models\Deal;
+use App\Models\DealActivity;
 use App\Services\BaseService;
 use Carbon\Carbon;
 
@@ -47,12 +48,19 @@ class UpdateDealStage extends BaseService implements ServiceInterface
         $this->deal = Deal::where('vault_id', $this->vault->id)
             ->findOrFail($data['deal_id']);
 
+        $oldStage = $this->deal->stage;
+
         $this->deal->stage = $data['stage'];
         $this->deal->position = (int) Deal::where('vault_id', $this->vault->id)
             ->where('stage', $data['stage'])
             ->max('position') + 1;
         $this->deal->closed_at = Deal::isClosedStage($data['stage']) ? Carbon::now() : null;
         $this->deal->save();
+
+        (new RecordDealActivity)->execute($this->deal, $this->author, DealActivity::TYPE_STAGE_CHANGED, null, [
+            'from' => $oldStage,
+            'to' => $this->deal->stage,
+        ]);
 
         return $this->deal;
     }

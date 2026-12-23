@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Deal extends Model
 {
@@ -187,5 +188,15 @@ class Deal extends Model
     public function company(): BelongsTo
     {
         return $this->belongsTo(Company::class);
+    }
+
+    /**
+     * Get the activities associated with the deal.
+     *
+     * @return \Illuminate\Database\Eloquent\Relations\HasMany<\App\Models\DealActivity, $this>
+     */
+    public function activities(): HasMany
+    {
+        return $this->hasMany(DealActivity::class)->latest();
     }
 }

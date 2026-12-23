@@ -36,6 +36,11 @@ class UpdateDealStageTest extends TestCase
 
         $this->assertEquals(Deal::STAGE_WON, $updated->stage);
         $this->assertNotNull($updated->closed_at);
+
+        $activity = \App\Models\DealActivity::where('deal_id', $deal->id)
+            ->where('type', \App\Models\DealActivity::TYPE_STAGE_CHANGED)
+            ->firstOrFail();
+        $this->assertEquals(['from' => Deal::STAGE_LEAD, 'to' => Deal::STAGE_WON], $activity->metadata);
     }
 
     /** @test */

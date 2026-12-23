@@ -126,6 +126,45 @@ class DealControllerTest extends ApiTestCase
     }
 
     /** @test */
+    public function it_lists_and_adds_activities_to_a_deal(): void
+    {
+        $user = $this->createUser(['read', 'write']);
+        $vault = Vault::factory()->create(['account_id' => $user->account_id]);
+        $this->setPermissionInVault($user, Vault::PERMISSION_EDIT, $vault);
+        $deal = Deal::create(['vault_id' => $vault->id, 'name' => 'A deal', 'stage' => Deal::STAGE_LEAD, 'currency' => 'USD']);
+
+        $this->post('/api/vaults/'.$vault->id.'/deals/'.$deal->id.'/activities', ['body' => 'First note'])
+            ->assertStatus(201)
+            ->assertJsonPath('data.type', 'note')
+            ->assertJsonPath('data.body', 'First note');
+
+        $this->get('/api/vaults/'.$vault->id.'/deals/'.$deal->id.'/activities')
+            ->assertStatus(200)
+            ->assertJsonPath('data.0.body', 'First note')
+            ->assertJsonPath('data.0.author.id', $user->id);
+    }
+
+    /** @test */
+    public function it_deletes_an_activity(): void
+    {
+        $user = $this->createUser(['read', 'write']);
+        $vault = Vault::factory()->create(['account_id' => $user->account_id]);
+        $this->setPermissionInVault($user, Vault::PERMISSION_EDIT, $vault);
+        $deal = Deal::create(['vault_id' => $vault->id, 'name' => 'A deal', 'stage' => Deal::STAGE_LEAD, 'currency' => 'USD']);
+        $activity = \App\Models\DealActivity::create([
+            'deal_id' => $deal->id,
+            'author_id' => $user->id,
+            'type' => \App\Models\DealActivity::TYPE_NOTE,
+            'body' => 'A note',
+        ]);
+
+        $this->delete('/api/vaults/'.$vault->id.'/deals/'.$deal->id.'/activities/'.$activity->id)
+            ->assertStatus(200);
+
+        $this->assertDatabaseMissing('deal_activities', ['id' => $activity->id]);
+    }
+
+    /** @test */
     public function it_cant_access_a_vault_of_another_account(): void
     {
         $this->createUser(['read']);
