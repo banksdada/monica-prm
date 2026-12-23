@@ -27,6 +27,8 @@ connection values below. Optionally add **Redis** and set `REDIS_HOST`.
 
 ## 3. Environment variables
 
+A paste-ready template is in `docker/coolify.env.example`.
+
 Generate a key once:
 
 ```bash
@@ -55,16 +57,17 @@ php -r "echo 'base64:'.base64_encode(random_bytes(32)).PHP_EOL;"
 
 ### Security variables (see `global_test.md`)
 
-| Variable                | Value                               | Why                                               |
-| ----------------------- | ----------------------------------- | ------------------------------------------------- |
-| `APP_DEBUG`             | `false`                             | no stack traces to visitors                       |
-| `SESSION_SECURE_COOKIE` | `true`                              | cookies only over HTTPS                           |
-| `SESSION_HTTP_ONLY`     | `true` (default)                    | no JS access to the session cookie                |
-| `SESSION_SAME_SITE`     | `lax` (or `none` for iframe embeds) | CSRF / embed                                      |
-| `APP_FORCE_URL`         | `true`                              | always generate HTTPS URLs behind Coolify's proxy |
-| `CORS_ALLOWED_ORIGINS`  | your app/website origins            | restricts API CORS (default `*`)                  |
-| `EMBED_ALLOWED_ORIGINS` | origins allowed to iframe the CRM   | see `docs/embedding.md`                           |
-| `SENTRY_DSN`            | optional                            | error tracking                                    |
+| Variable                | Value                               | Why                                                       |
+| ----------------------- | ----------------------------------- | --------------------------------------------------------- |
+| `APP_DEBUG`             | `false`                             | no stack traces to visitors                               |
+| `SESSION_SECURE_COOKIE` | `true`                              | cookies only over HTTPS                                   |
+| `SESSION_HTTP_ONLY`     | `true` (default)                    | no JS access to the session cookie                        |
+| `SESSION_SAME_SITE`     | `lax` (or `none` for iframe embeds) | CSRF / embed                                              |
+| `APP_FORCE_URL`         | `true`                              | always generate HTTPS URLs behind Coolify's proxy         |
+| `APP_TRUSTED_PROXIES`   | `*`                                 | trust Coolify's proxy headers (HTTPS detection, real IPs) |
+| `CORS_ALLOWED_ORIGINS`  | your app/website origins            | restricts API CORS (default `*`)                          |
+| `EMBED_ALLOWED_ORIGINS` | origins allowed to iframe the CRM   | see `docs/embedding.md`                                   |
+| `SENTRY_DSN`            | optional                            | error tracking                                            |
 
 ## 4. Persistent storage
 
@@ -87,6 +90,8 @@ command:
 ```bash
 php artisan queue:work --sleep=10 --timeout=0 --tries=3 --queue=high,default,low
 ```
+
+The queue is required for webhook deliveries and email notifications.
 
 ## 6. First deploy
 
@@ -127,3 +132,22 @@ To do manually after deploy:
 - [ ] Dependency scan: `composer audit`
 - [ ] Custom 404/500 pages checked (Monica ships its own error pages)
 - [ ] Attack surface review of the new `/api` endpoints before exposing them publicly
+
+## Deploy checklist
+
+1. Database resource created and its env vars copied into the app.
+2. `docker/coolify.env.example` pasted and filled in (at least `APP_KEY`, `APP_URL`, `DB_*`, `APP_TRUSTED_PROXIES=*`).
+3. Persistent volume mounted at `/var/www/html/storage`.
+4. Deploy succeeds, `/up` returns `200`.
+5. Register the first account, enable 2FA.
+6. Queue worker running (webhooks / emails), scheduler enabled.
+7. Backups configured and a restore test done.
+8. `curl -I https://your-domain` shows HTTPS, HSTS and secure cookies.
+
+## Troubleshooting
+
+- **Container restarts with `APP_KEY is not set`**: add `APP_KEY` in Coolify (generate with `php artisan key:generate --show` or `php -r "echo 'base64:'.base64_encode(random_bytes(32));"`).
+- **`/up` fails or 500 on boot**: check the deploy logs. Usually the database is unreachable (`waitfordb` fails) or `storage/` is not writable (the entrypoint fixes ownership when the volume is mounted).
+- **Login loops or http URLs behind HTTPS**: set `APP_TRUSTED_PROXIES=*` and `APP_FORCE_URL=true`.
+- **Assets missing**: the image builds them with Vite; a failed `yarn run build` fails the image build.
+- **Webhooks or emails not sent**: the queue worker is not running (`ENABLE_QUEUE_WORKER=true` or a separate worker).

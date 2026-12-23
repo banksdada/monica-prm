@@ -14,7 +14,8 @@ FROM node:22 AS assets
 WORKDIR /app
 
 COPY package.json yarn.lock .yarnrc.yml ./
-COPY .yarn ./.yarn
+COPY .yarn/releases ./.yarn/releases
+ENV HUSKY=0
 RUN corepack enable && yarn install --immutable
 
 COPY . .
