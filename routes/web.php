@@ -99,6 +99,7 @@ use App\Domains\Vault\ManageCalendar\Web\Controllers\VaultCalendarController;
 use App\Domains\Vault\ManageCompanies\Web\Controllers\VaultCompanyController;
 use App\Domains\Vault\ManageDeals\Web\Controllers\DealController;
 use App\Domains\Vault\ManageDeals\Web\Controllers\DealSavedViewController;
+use App\Domains\Vault\ManageDeals\Web\Controllers\DealTaskController;
 use App\Domains\Vault\ManageFiles\Web\Controllers\VaultFileController;
 use App\Domains\Vault\ManageJournals\Web\Controllers\JournalController;
 use App\Domains\Vault\ManageJournals\Web\Controllers\JournalMetricController;
@@ -497,6 +498,11 @@ Route::middleware([
 
                 Route::post('{deal}/activities', [DealController::class, 'storeActivity'])->name('activity.store');
                 Route::delete('{deal}/activities/{activity}', [DealController::class, 'destroyActivity'])->name('activity.destroy');
+
+                Route::post('{deal}/tasks', [DealTaskController::class, 'store'])->name('task.store');
+                Route::put('{deal}/tasks/{task}', [DealTaskController::class, 'update'])->name('task.update');
+                Route::put('{deal}/tasks/{task}/toggle', [DealTaskController::class, 'toggle'])->name('task.toggle');
+                Route::delete('{deal}/tasks/{task}', [DealTaskController::class, 'destroy'])->name('task.destroy');
             });
 
             // vault settings

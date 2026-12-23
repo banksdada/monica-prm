@@ -169,6 +169,73 @@
           </div>
         </form>
 
+        <!-- tasks -->
+        <div class="mt-8">
+          <h2 class="mb-3 text-lg font-semibold text-gray-900 dark:text-gray-100">{{ $t('Tasks') }}</h2>
+
+          <form
+            class="mb-4 rounded-lg border border-gray-200 bg-white p-4 dark:border-gray-700 dark:bg-gray-900"
+            @submit.prevent="addTask()">
+            <errors :errors="taskForm.errors" />
+
+            <div class="flex flex-wrap items-end gap-2">
+              <text-input
+                v-model="taskForm.label"
+                :label="$t('Task')"
+                :input-class="'block w-full'"
+                :required="true"
+                :maxlength="255"
+                class="min-w-48 flex-1" />
+
+              <text-input
+                v-model="taskForm.due_at"
+                :label="$t('Due date')"
+                :type="'date'"
+                :input-class="'block w-full'" />
+
+              <pretty-button :text="$t('Add task')" :state="taskLoadingState" :icon="'plus'" />
+            </div>
+          </form>
+
+          <ul
+            v-if="localTasks.length > 0"
+            class="mb-4 rounded-lg border border-gray-200 bg-white dark:border-gray-700 dark:bg-gray-900">
+            <li
+              v-for="task in localTasks"
+              :key="task.id"
+              class="flex items-center justify-between gap-2 border-b border-gray-200 px-4 py-2 last:border-b-0 dark:border-gray-700">
+              <label class="flex cursor-pointer items-center gap-2">
+                <input
+                  type="checkbox"
+                  class="rounded-xs border-gray-300"
+                  :checked="task.completed"
+                  @change="toggleTask(task)" />
+
+                <span :class="{ 'text-gray-400 line-through': task.completed }">{{ task.label }}</span>
+
+                <span
+                  v-if="task.due_at"
+                  class="rounded-full px-2 py-0.5 text-xs font-medium"
+                  :class="
+                    task.due_at.is_late
+                      ? 'bg-red-400/10 text-red-600 dark:bg-red-600/10 dark:text-red-400'
+                      : 'bg-sky-400/10 text-sky-600 dark:bg-sky-600/10 dark:text-sky-400'
+                  ">
+                  {{ task.due_at.formatted }}
+                </span>
+              </label>
+
+              <button type="button" class="text-gray-400 hover:text-red-500" @click="destroyTask(task)">×</button>
+            </li>
+          </ul>
+
+          <p
+            v-else
+            class="mb-4 rounded-lg border border-gray-200 bg-white p-5 text-center text-sm text-gray-500 dark:border-gray-700 dark:bg-gray-900">
+            {{ $t('No tasks yet.') }}
+          </p>
+        </div>
+
         <!-- activity timeline -->
         <div class="mt-8">
           <h2 class="mb-3 text-lg font-semibold text-gray-900 dark:text-gray-100">{{ $t('Activity') }}</h2>
@@ -278,8 +345,15 @@ export default {
     return {
       loadingState: '',
       activityLoadingState: '',
+      taskLoadingState: '',
       localDeal: null,
       localActivities: [],
+      localTasks: [],
+      taskForm: {
+        label: '',
+        due_at: '',
+        errors: [],
+      },
       activityForm: {
         body: '',
         errors: [],
@@ -302,6 +376,7 @@ export default {
   mounted() {
     this.localDeal = this.data.deal;
     this.localActivities = this.data.activities;
+    this.localTasks = this.data.tasks;
 
     this.form.name = this.localDeal.name;
     this.form.description = this.localDeal.description ?? '';
@@ -375,6 +450,49 @@ export default {
           this.localActivities = this.localActivities.filter((x) => x.id !== activity.id);
         });
       }
+    },
+
+    addTask() {
+      this.taskLoadingState = 'loading';
+
+      axios
+        .post(this.data.url.task_store, { label: this.taskForm.label, due_at: this.taskForm.due_at || null })
+        .then((response) => {
+          this.flash(this.$t('The task has been added'), 'success');
+          this.localTasks.push(response.data.data);
+          this.sortTasks();
+          this.taskForm.label = '';
+          this.taskForm.due_at = '';
+          this.taskLoadingState = null;
+        })
+        .catch((error) => {
+          this.taskLoadingState = null;
+          this.taskForm.errors = error.response.data;
+        });
+    },
+
+    toggleTask(task) {
+      axios.put(task.url.toggle).then((response) => {
+        const index = this.localTasks.findIndex((x) => x.id === task.id);
+        this.localTasks.splice(index, 1, response.data.data);
+        this.sortTasks();
+      });
+    },
+
+    destroyTask(task) {
+      axios.delete(task.url.destroy).then(() => {
+        this.localTasks = this.localTasks.filter((x) => x.id !== task.id);
+      });
+    },
+
+    sortTasks() {
+      this.localTasks.sort((a, b) => {
+        if (a.completed !== b.completed) {
+          return a.completed ? 1 : -1;
+        }
+
+        return (a.due_at?.raw ?? '9999-12-31').localeCompare(b.due_at?.raw ?? '9999-12-31');
+      });
     },
 
     destroy() {

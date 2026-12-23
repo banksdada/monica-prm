@@ -199,4 +199,14 @@ class Deal extends Model
     {
         return $this->hasMany(DealActivity::class)->latest();
     }
+
+    /**
+     * Get the tasks associated with the deal.
+     *
+     * @return \Illuminate\Database\Eloquent\Relations\HasMany<\App\Models\DealTask, $this>
+     */
+    public function tasks(): HasMany
+    {
+        return $this->hasMany(DealTask::class);
+    }
 }

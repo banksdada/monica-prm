@@ -165,6 +165,32 @@ class DealControllerTest extends ApiTestCase
     }
 
     /** @test */
+    public function it_manages_the_tasks_of_a_deal(): void
+    {
+        $user = $this->createUser(['read', 'write']);
+        $vault = Vault::factory()->create(['account_id' => $user->account_id]);
+        $this->setPermissionInVault($user, Vault::PERMISSION_EDIT, $vault);
+        $deal = Deal::create(['vault_id' => $vault->id, 'name' => 'A deal', 'stage' => Deal::STAGE_LEAD, 'currency' => 'USD']);
+
+        $response = $this->post('/api/vaults/'.$vault->id.'/deals/'.$deal->id.'/tasks', ['label' => 'Send proposal']);
+        $response->assertStatus(201);
+        $taskId = $response->json('data.id');
+
+        $this->get('/api/vaults/'.$vault->id.'/deals/'.$deal->id.'/tasks')
+            ->assertStatus(200)
+            ->assertJsonPath('data.0.label', 'Send proposal');
+
+        $this->put('/api/vaults/'.$vault->id.'/deals/'.$deal->id.'/tasks/'.$taskId.'/toggle')
+            ->assertStatus(200)
+            ->assertJsonPath('data.completed', true);
+
+        $this->delete('/api/vaults/'.$vault->id.'/deals/'.$deal->id.'/tasks/'.$taskId)
+            ->assertStatus(200);
+
+        $this->assertDatabaseMissing('deal_tasks', ['id' => $taskId]);
+    }
+
+    /** @test */
     public function it_cant_access_a_vault_of_another_account(): void
     {
         $this->createUser(['read']);

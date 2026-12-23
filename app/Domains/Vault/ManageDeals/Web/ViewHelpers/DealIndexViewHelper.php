@@ -8,6 +8,7 @@ use App\Models\Contact;
 use App\Models\Deal;
 use App\Models\DealActivity;
 use App\Models\DealSavedView;
+use App\Models\DealTask;
 use App\Models\User;
 use App\Models\Vault;
 
@@ -119,6 +120,13 @@ class DealIndexViewHelper
                 ->get()
                 ->map(fn ($activity) => self::dtoActivity($deal, $activity, $user))
                 ->values(),
+            'tasks' => $deal->tasks()
+                ->orderBy('completed')
+                ->orderBy('due_at')
+                ->orderBy('id')
+                ->get()
+                ->map(fn ($task) => self::dtoTask($deal, $task, $user))
+                ->values(),
             'stages' => self::stages(),
             'contacts' => self::contacts($vault),
             'companies' => self::companies($vault),
@@ -132,6 +140,45 @@ class DealIndexViewHelper
                 'activity_store' => route('vault.deals.activity.store', [
                     'vault' => $vault->id,
                     'deal' => $deal->id,
+                ]),
+                'task_store' => route('vault.deals.task.store', [
+                    'vault' => $vault->id,
+                    'deal' => $deal->id,
+                ]),
+            ],
+        ];
+    }
+
+    /**
+     * Represent a task of a deal in the frontend.
+     */
+    public static function dtoTask(Deal $deal, DealTask $task, User $user): array
+    {
+        return [
+            'id' => $task->id,
+            'label' => $task->label,
+            'description' => $task->description,
+            'completed' => $task->completed,
+            'due_at' => $task->due_at !== null ? [
+                'raw' => $task->due_at->format('Y-m-d'),
+                'formatted' => DateHelper::format($task->due_at, $user),
+                'is_late' => $task->due_at->isPast() && ! $task->completed,
+            ] : null,
+            'url' => [
+                'update' => route('vault.deals.task.update', [
+                    'vault' => $deal->vault_id,
+                    'deal' => $deal->id,
+                    'task' => $task->id,
+                ]),
+                'toggle' => route('vault.deals.task.toggle', [
+                    'vault' => $deal->vault_id,
+                    'deal' => $deal->id,
+                    'task' => $task->id,
+                ]),
+                'destroy' => route('vault.deals.task.destroy', [
+                    'vault' => $deal->vault_id,
+                    'deal' => $deal->id,
+                    'task' => $task->id,
                 ]),
             ],
         ];

@@ -42,6 +42,11 @@ Use `read` only when a service just displays data.
 | GET       | `/api/vaults/{vault}/deals/{deal}/activities`            | read    | activity timeline of a deal             |
 | POST      | `/api/vaults/{vault}/deals/{deal}/activities`            | write   | add a note to a deal                    |
 | DELETE    | `/api/vaults/{vault}/deals/{deal}/activities/{activity}` | write   | delete an activity                      |
+| GET       | `/api/vaults/{vault}/deals/{deal}/tasks`                 | read    | list the tasks of a deal                |
+| POST      | `/api/vaults/{vault}/deals/{deal}/tasks`                 | write   | create a task                           |
+| PUT/PATCH | `/api/vaults/{vault}/deals/{deal}/tasks/{task}`          | write   | update a task                           |
+| PUT       | `/api/vaults/{vault}/deals/{deal}/tasks/{task}/toggle`   | write   | mark a task done or not done            |
+| DELETE    | `/api/vaults/{vault}/deals/{deal}/tasks/{task}`          | write   | delete a task                           |
 | GET       | `/api/vaults/{vault}/companies`                          | read    | list companies                          |
 | GET       | `/api/vaults/{vault}/companies/{company}`                | read    | one company                             |
 | GET       | `/api/vaults/{vault}/contacts`                           | read    | list contacts                           |
