@@ -98,6 +98,7 @@ use App\Domains\Settings\ManageUsers\Web\Controllers\UserController;
 use App\Domains\Vault\ManageCalendar\Web\Controllers\VaultCalendarController;
 use App\Domains\Vault\ManageCompanies\Web\Controllers\VaultCompanyController;
 use App\Domains\Vault\ManageDeals\Web\Controllers\DealController;
+use App\Domains\Vault\ManageDeals\Web\Controllers\DealSavedViewController;
 use App\Domains\Vault\ManageFiles\Web\Controllers\VaultFileController;
 use App\Domains\Vault\ManageJournals\Web\Controllers\JournalController;
 use App\Domains\Vault\ManageJournals\Web\Controllers\JournalMetricController;
@@ -484,6 +485,9 @@ Route::middleware([
 
             // deals
             Route::prefix('deals')->name('vault.deals.')->group(function () {
+                Route::post('savedViews', [DealSavedViewController::class, 'store'])->name('saved_view.store');
+                Route::delete('savedViews/{savedView}', [DealSavedViewController::class, 'destroy'])->name('saved_view.destroy');
+
                 Route::get('', [DealController::class, 'index'])->name('index');
                 Route::post('', [DealController::class, 'store'])->name('store');
                 Route::get('{deal}', [DealController::class, 'show'])->name('show');

@@ -7,6 +7,7 @@ use App\Models\Company;
 use App\Models\Contact;
 use App\Models\Deal;
 use App\Models\DealActivity;
+use App\Models\DealSavedView;
 use App\Models\User;
 use App\Models\Vault;
 
@@ -31,8 +32,12 @@ class DealIndexViewHelper
             'owners' => self::owners($vault),
             'currencies' => self::currencies($vault),
             'rotting_days' => (int) config('monica.deal_rotting_days', 14),
+            'saved_views' => self::savedViews($vault, $user),
             'url' => [
                 'store' => route('vault.deals.store', [
+                    'vault' => $vault->id,
+                ]),
+                'saved_view_store' => route('vault.deals.saved_view.store', [
                     'vault' => $vault->id,
                 ]),
             ],
@@ -276,6 +281,30 @@ class DealIndexViewHelper
             ->map(fn (Company $company) => [
                 'id' => $company->id,
                 'name' => $company->name,
+            ])
+            ->values()
+            ->all();
+    }
+
+    /**
+     * The saved views of the user, to restore filters quickly.
+     */
+    public static function savedViews(Vault $vault, User $user): array
+    {
+        return DealSavedView::where('vault_id', $vault->id)
+            ->where('user_id', $user->id)
+            ->orderBy('name')
+            ->get()
+            ->map(fn (DealSavedView $view) => [
+                'id' => $view->id,
+                'name' => $view->name,
+                'filters' => $view->filters ?? [],
+                'url' => [
+                    'destroy' => route('vault.deals.saved_view.destroy', [
+                        'vault' => $vault->id,
+                        'savedView' => $view->id,
+                    ]),
+                ],
             ])
             ->values()
             ->all();

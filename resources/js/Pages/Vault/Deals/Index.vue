@@ -12,13 +12,6 @@
           </div>
 
           <div class="flex items-center gap-4">
-            <select
-              v-model="ownerFilter"
-              class="rounded-md border-gray-300 text-sm dark:border-gray-700 dark:bg-gray-800">
-              <option value="">{{ $t('All owners') }}</option>
-              <option v-for="owner in data.owners" :key="owner.id" :value="owner.id">{{ owner.name }}</option>
-            </select>
-
             <button
               type="button"
               class="text-sm text-gray-500 hover:text-gray-900 dark:hover:text-gray-100"
@@ -62,6 +55,93 @@
               {{ avgCycleDays === null ? '—' : `${avgCycleDays} ${$t('days')}` }}
             </p>
             <p class="text-xs text-gray-500">{{ $t('From creation to won') }}</p>
+          </div>
+        </div>
+
+        <!-- filters + saved views -->
+        <div class="mb-5 rounded-lg border border-gray-200 bg-white p-3 dark:border-gray-700 dark:bg-gray-900">
+          <div class="flex flex-wrap items-center gap-2">
+            <input
+              v-model="filters.search"
+              type="search"
+              :placeholder="$t('Search deals…')"
+              class="w-52 rounded-md border-gray-300 text-sm dark:border-gray-700 dark:bg-gray-800" />
+
+            <select
+              v-model="filters.stage"
+              class="rounded-md border-gray-300 text-sm dark:border-gray-700 dark:bg-gray-800">
+              <option value="">{{ $t('All stages') }}</option>
+              <option v-for="stage in data.stages" :key="stage.value" :value="stage.value">{{ stage.label }}</option>
+            </select>
+
+            <select
+              v-model="filters.owner_id"
+              class="rounded-md border-gray-300 text-sm dark:border-gray-700 dark:bg-gray-800">
+              <option value="">{{ $t('All owners') }}</option>
+              <option v-for="owner in data.owners" :key="owner.id" :value="owner.id">{{ owner.name }}</option>
+            </select>
+
+            <select
+              v-model="filters.status"
+              class="rounded-md border-gray-300 text-sm dark:border-gray-700 dark:bg-gray-800">
+              <option value="">{{ $t('All statuses') }}</option>
+              <option value="open">{{ $t('Open') }}</option>
+              <option value="won">{{ $t('Won') }}</option>
+              <option value="lost">{{ $t('Lost') }}</option>
+            </select>
+
+            <label class="flex items-center gap-1 text-xs text-gray-500">
+              <input v-model="filters.rotting" type="checkbox" class="rounded-xs border-gray-300" />
+              {{ $t('Rotting only') }}
+            </label>
+
+            <span class="text-xs text-gray-400">{{ $t('Close date') }}</span>
+            <input
+              v-model="filters.close_date_from"
+              type="date"
+              class="rounded-md border-gray-300 text-sm dark:border-gray-700 dark:bg-gray-800" />
+            <input
+              v-model="filters.close_date_to"
+              type="date"
+              class="rounded-md border-gray-300 text-sm dark:border-gray-700 dark:bg-gray-800" />
+
+            <button
+              v-if="hasFilters"
+              type="button"
+              class="text-xs text-gray-500 hover:text-gray-900 dark:hover:text-gray-100"
+              @click="clearFilters">
+              {{ $t('Clear') }}
+            </button>
+
+            <button
+              type="button"
+              class="ms-auto text-xs text-blue-500 hover:underline"
+              @click="saveViewShown = !saveViewShown">
+              {{ $t('Save this view') }}
+            </button>
+          </div>
+
+          <form v-if="saveViewShown" class="mt-3 flex gap-2" @submit.prevent="saveView()">
+            <input
+              v-model="viewName"
+              :placeholder="$t('View name')"
+              class="w-56 rounded-md border-gray-300 text-sm dark:border-gray-700 dark:bg-gray-800"
+              required />
+            <button
+              type="submit"
+              class="rounded-md bg-gray-800 px-3 py-1 text-sm text-white dark:bg-gray-200 dark:text-gray-900">
+              {{ $t('Save') }}
+            </button>
+          </form>
+
+          <div v-if="localSavedViews.length > 0" class="mt-3 flex flex-wrap gap-2">
+            <span
+              v-for="savedView in localSavedViews"
+              :key="savedView.id"
+              class="flex items-center gap-1 rounded-full border border-gray-200 px-2 py-0.5 text-xs dark:border-gray-700">
+              <button type="button" class="hover:underline" @click="applyView(savedView)">{{ savedView.name }}</button>
+              <button type="button" class="text-gray-400 hover:text-red-500" @click="destroyView(savedView)">×</button>
+            </span>
           </div>
         </div>
 
@@ -251,7 +331,7 @@
               </tr>
             </thead>
             <tbody class="divide-y divide-gray-200 bg-white dark:divide-gray-700 dark:bg-gray-800">
-              <tr v-for="deal in localDeals" :key="deal.id" class="hover:bg-slate-50 dark:hover:bg-slate-900">
+              <tr v-for="deal in filteredDeals" :key="deal.id" class="hover:bg-slate-50 dark:hover:bg-slate-900">
                 <td class="px-4 py-2">
                   <InertiaLink :href="deal.url.show" class="text-blue-500 hover:underline">{{ deal.name }}</InertiaLink>
                 </td>
@@ -268,7 +348,7 @@
                 <td class="px-4 py-2">{{ deal.owner?.name ?? '—' }}</td>
                 <td class="px-4 py-2">{{ deal.expected_close_date?.formatted ?? '—' }}</td>
               </tr>
-              <tr v-if="localDeals.length === 0">
+              <tr v-if="filteredDeals.length === 0">
                 <td colspan="7" class="px-4 py-6 text-center text-gray-500">{{ $t('No deals yet.') }}</td>
               </tr>
             </tbody>
@@ -323,7 +403,18 @@ export default {
       loadingState: '',
       createModalShown: false,
       dragging: null,
-      ownerFilter: '',
+      saveViewShown: false,
+      viewName: '',
+      localSavedViews: [],
+      filters: {
+        search: '',
+        stage: '',
+        owner_id: '',
+        status: '',
+        rotting: false,
+        close_date_from: '',
+        close_date_to: '',
+      },
       localDeals: [],
       form: {
         name: '',
@@ -342,11 +433,64 @@ export default {
 
   computed: {
     filteredDeals() {
-      if (!this.ownerFilter) {
-        return this.localDeals;
-      }
+      return this.localDeals.filter((deal) => {
+        const filters = this.filters;
 
-      return this.localDeals.filter((deal) => String(deal.owner?.id) === String(this.ownerFilter));
+        if (filters.stage && deal.stage !== filters.stage) {
+          return false;
+        }
+
+        if (filters.owner_id && String(deal.owner?.id) !== String(filters.owner_id)) {
+          return false;
+        }
+
+        if (filters.status === 'open' && !['lead', 'qualified', 'proposal', 'negotiation'].includes(deal.stage)) {
+          return false;
+        }
+
+        if (filters.status === 'won' && deal.stage !== 'won') {
+          return false;
+        }
+
+        if (filters.status === 'lost' && deal.stage !== 'lost') {
+          return false;
+        }
+
+        if (filters.rotting && !deal.is_rotting) {
+          return false;
+        }
+
+        if (
+          filters.close_date_from &&
+          (!deal.expected_close_date || deal.expected_close_date.raw < filters.close_date_from)
+        ) {
+          return false;
+        }
+
+        if (
+          filters.close_date_to &&
+          (!deal.expected_close_date || deal.expected_close_date.raw > filters.close_date_to)
+        ) {
+          return false;
+        }
+
+        if (filters.search) {
+          const haystack = [deal.name, deal.description, deal.contact?.name, deal.company?.name, deal.owner?.name]
+            .filter(Boolean)
+            .join(' ')
+            .toLowerCase();
+
+          if (!haystack.includes(filters.search.toLowerCase())) {
+            return false;
+          }
+        }
+
+        return true;
+      });
+    },
+
+    hasFilters() {
+      return Object.values(this.filters).some((value) => value !== '' && value !== false);
     },
 
     totals() {
@@ -408,6 +552,7 @@ export default {
 
   mounted() {
     this.localDeals = this.data.deals;
+    this.localSavedViews = this.data.saved_views;
     this.form.currency = this.data.currencies[0] ?? 'USD';
     this.form.owner_id = this.layoutData?.user?.id ?? '';
   },
@@ -431,6 +576,44 @@ export default {
 
     toggleView() {
       this.view = this.view === 'board' ? 'list' : 'board';
+    },
+
+    clearFilters() {
+      this.filters = {
+        search: '',
+        stage: '',
+        owner_id: '',
+        status: '',
+        rotting: false,
+        close_date_from: '',
+        close_date_to: '',
+      };
+    },
+
+    applyView(view) {
+      this.clearFilters();
+      Object.assign(this.filters, view.filters ?? {});
+    },
+
+    saveView() {
+      axios
+        .post(this.data.url.saved_view_store, { name: this.viewName, filters: this.filters })
+        .then((response) => {
+          this.localSavedViews.push(response.data.data);
+          this.viewName = '';
+          this.saveViewShown = false;
+          this.flash(this.$t('The view has been saved'), 'success');
+        })
+        .catch((error) => {
+          this.flash(this.$t('The view could not be saved.'), 'error');
+          this.form.errors = error.response?.data ?? [];
+        });
+    },
+
+    destroyView(view) {
+      axios.delete(view.url.destroy).then(() => {
+        this.localSavedViews = this.localSavedViews.filter((v) => v.id !== view.id);
+      });
     },
 
     showCreateModal() {
