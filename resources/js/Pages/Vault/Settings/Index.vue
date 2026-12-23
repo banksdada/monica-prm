@@ -14,6 +14,8 @@
 
         <tags :data="data" />
 
+        <webhooks :data="data" />
+
         <mood-tracking-parameters :data="data" />
 
         <life-event-types-and-categories :data="data" />
@@ -32,6 +34,7 @@ import Delete from '@/Pages/Vault/Settings/Partials/Delete.vue';
 import DefaultTemplate from '@/Pages/Vault/Settings/Partials/DefaultTemplate.vue';
 import Labels from '@/Pages/Vault/Settings/Partials/Labels.vue';
 import Tags from '@/Pages/Vault/Settings/Partials/Tags.vue';
+import Webhooks from '@/Pages/Vault/Settings/Partials/Webhooks.vue';
 import Users from '@/Pages/Vault/Settings/Partials/Users.vue';
 import TabVisibility from '@/Pages/Vault/Settings/Partials/TabVisibility.vue';
 import ContactImportantDateTypes from '@/Pages/Vault/Settings/Partials/ContactImportantDateTypes.vue';
@@ -46,6 +49,7 @@ export default {
     DefaultTemplate,
     Labels,
     Tags,
+    Webhooks,
     Users,
     TabVisibility,
     ContactImportantDateTypes,

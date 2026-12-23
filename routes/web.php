@@ -142,6 +142,7 @@ use App\Domains\Vault\ManageVaultSettings\Web\Controllers\VaultSettingsTabVisibi
 use App\Domains\Vault\ManageVaultSettings\Web\Controllers\VaultSettingsTagController;
 use App\Domains\Vault\ManageVaultSettings\Web\Controllers\VaultSettingsTemplateController;
 use App\Domains\Vault\ManageVaultSettings\Web\Controllers\VaultSettingsUserController;
+use App\Domains\Vault\ManageVaultSettings\Web\Controllers\VaultSettingsWebhookController;
 use App\Domains\Vault\Search\Web\Controllers\VaultContactSearchController;
 use App\Domains\Vault\Search\Web\Controllers\VaultMostConsultedContactsController;
 use App\Domains\Vault\Search\Web\Controllers\VaultSearchController;
@@ -538,6 +539,11 @@ Route::middleware([
                 Route::post('settings/tags', [VaultSettingsTagController::class, 'store'])->name('vault.settings.tag.store');
                 Route::put('settings/tags/{tag}', [VaultSettingsTagController::class, 'update'])->name('vault.settings.tag.update');
                 Route::delete('settings/tags/{tag}', [VaultSettingsTagController::class, 'destroy'])->name('vault.settings.tag.destroy');
+
+                // webhooks
+                Route::post('settings/webhooks', [VaultSettingsWebhookController::class, 'store'])->name('vault.settings.webhook.store');
+                Route::put('settings/webhooks/{webhook}', [VaultSettingsWebhookController::class, 'update'])->name('vault.settings.webhook.update');
+                Route::delete('settings/webhooks/{webhook}', [VaultSettingsWebhookController::class, 'destroy'])->name('vault.settings.webhook.destroy');
 
                 // contact important date types
                 Route::post('settings/contactImportantDateTypes', [VaultSettingsContactImportantDateTypeController::class, 'store'])->name('vault.settings.important_date_type.store');

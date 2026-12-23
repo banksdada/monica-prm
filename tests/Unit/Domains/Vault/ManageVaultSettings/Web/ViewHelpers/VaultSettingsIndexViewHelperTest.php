@@ -45,7 +45,7 @@ class VaultSettingsIndexViewHelperTest extends TestCase
         $vault->refresh();
         $array = VaultSettingsIndexViewHelper::data($vault);
         $this->assertCount(
-            13,
+            15,
             $array
         );
         $this->assertArrayHasKey('templates', $array);
@@ -59,6 +59,8 @@ class VaultSettingsIndexViewHelperTest extends TestCase
         $this->assertArrayHasKey('mood_tracking_parameter_colors', $array);
         $this->assertArrayHasKey('life_event_categories', $array);
         $this->assertArrayHasKey('quick_fact_templates', $array);
+        $this->assertArrayHasKey('webhooks', $array);
+        $this->assertArrayHasKey('webhook_events', $array);
         $this->assertEquals(
             [
                 0 => [
@@ -115,6 +117,7 @@ class VaultSettingsIndexViewHelperTest extends TestCase
                 'user_store' => env('APP_URL').'/vaults/'.$vault->id.'/settings/users',
                 'label_store' => env('APP_URL').'/vaults/'.$vault->id.'/settings/labels',
                 'tag_store' => env('APP_URL').'/vaults/'.$vault->id.'/settings/tags',
+                'webhook_store' => env('APP_URL').'/vaults/'.$vault->id.'/settings/webhooks',
                 'contact_date_important_date_type_store' => env('APP_URL').'/vaults/'.$vault->id.'/settings/contactImportantDateTypes',
                 'mood_tracking_parameter_store' => env('APP_URL').'/vaults/'.$vault->id.'/settings/moodTrackingParameters',
                 'life_event_category_store' => env('APP_URL').'/vaults/'.$vault->id.'/settings/lifeEventCategories',

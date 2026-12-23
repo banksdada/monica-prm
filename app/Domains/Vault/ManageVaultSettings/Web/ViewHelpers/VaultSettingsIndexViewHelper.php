@@ -13,6 +13,7 @@ use App\Models\Template;
 use App\Models\User;
 use App\Models\Vault;
 use App\Models\VaultQuickFactsTemplate;
+use App\Models\Webhook;
 
 class VaultSettingsIndexViewHelper
 {
@@ -140,6 +141,12 @@ class VaultSettingsIndexViewHelper
             'mood_tracking_parameter_colors' => $moodTrackingParameterColorsCollection,
             'life_event_categories' => $lifeEventCategories,
             'quick_fact_templates' => $quickFactTemplates,
+            'webhooks' => $vault->webhooks()
+                ->orderBy('name')
+                ->get()
+                ->map(fn (Webhook $webhook) => self::dtoWebhook($webhook))
+                ->values(),
+            'webhook_events' => Webhook::events(),
             'visibility' => [
                 'show_group_tab' => $vault->show_group_tab,
                 'show_tasks_tab' => $vault->show_tasks_tab,
@@ -160,6 +167,9 @@ class VaultSettingsIndexViewHelper
                     'vault' => $vault,
                 ]),
                 'tag_store' => route('vault.settings.tag.store', [
+                    'vault' => $vault,
+                ]),
+                'webhook_store' => route('vault.settings.webhook.store', [
                     'vault' => $vault,
                 ]),
                 'contact_date_important_date_type_store' => route('vault.settings.important_date_type.store', [
@@ -222,6 +232,28 @@ class VaultSettingsIndexViewHelper
                 'destroy' => route('vault.settings.label.destroy', [
                     'vault' => $label->vault_id,
                     'label' => $label->id,
+                ]),
+            ],
+        ];
+    }
+
+    public static function dtoWebhook(Webhook $webhook): array
+    {
+        return [
+            'id' => $webhook->id,
+            'name' => $webhook->name,
+            'url' => $webhook->url,
+            'events' => $webhook->events ?? [],
+            'active' => $webhook->active,
+            'secret' => $webhook->secret,
+            'urls' => [
+                'update' => route('vault.settings.webhook.update', [
+                    'vault' => $webhook->vault_id,
+                    'webhook' => $webhook->id,
+                ]),
+                'destroy' => route('vault.settings.webhook.destroy', [
+                    'vault' => $webhook->vault_id,
+                    'webhook' => $webhook->id,
                 ]),
             ],
         ];
