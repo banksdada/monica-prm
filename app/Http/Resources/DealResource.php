@@ -3,6 +3,7 @@
 namespace App\Http\Resources;
 
 use App\Helpers\DateHelper;
+use App\Models\Deal;
 use Illuminate\Http\Resources\Json\JsonResource;
 
 /**
@@ -22,13 +23,20 @@ class DealResource extends JsonResource
             'name' => $this->name,
             'description' => $this->description,
             'stage' => $this->stage,
+            'probability' => Deal::probability($this->stage),
             'amount' => $this->amount !== null ? (float) $this->amount : null,
+            'weighted_amount' => (float) $this->amount * Deal::probability($this->stage) / 100,
             'currency' => $this->currency,
+            'is_rotting' => $this->isRotting(),
             'expected_close_date' => $this->expected_close_date?->format(config('api.date_timestamp_format')),
             'closed_at' => $this->closed_at !== null ? DateHelper::getTimestamp($this->closed_at) : null,
             'contact' => $this->contact !== null ? [
                 'id' => $this->contact->id,
                 'name' => $this->contact->name,
+            ] : null,
+            'owner' => $this->owner !== null ? [
+                'id' => $this->owner->id,
+                'name' => $this->owner->name,
             ] : null,
             'company' => $this->company !== null ? [
                 'id' => $this->company->id,

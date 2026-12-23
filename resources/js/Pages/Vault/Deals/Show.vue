@@ -51,6 +51,14 @@
           <span class="text-gray-400">{{ $t('Created') }}: {{ localDeal.created_at }}</span>
 
           <span v-if="localDeal.closed_at" class="text-gray-400">{{ $t('Closed') }}: {{ localDeal.closed_at }}</span>
+
+          <span v-if="localDeal.owner" class="text-gray-500">👤 {{ localDeal.owner.name }}</span>
+
+          <span
+            v-if="localDeal.is_rotting"
+            class="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-800 dark:bg-amber-900/40 dark:text-amber-200">
+            ⏰ {{ $t('No activity for') }} {{ data.rotting_days }} {{ $t('days') }}
+          </span>
         </div>
 
         <!-- edit form -->
@@ -131,6 +139,15 @@
                   </option>
                 </select>
               </div>
+
+              <div>
+                <label class="mb-2 block text-sm dark:text-gray-100">{{ $t('Owner') }}</label>
+                <select
+                  v-model="form.owner_id"
+                  class="block w-full rounded-md border-gray-300 dark:border-gray-700 dark:bg-gray-800">
+                  <option v-for="owner in data.owners" :key="owner.id" :value="owner.id">{{ owner.name }}</option>
+                </select>
+              </div>
             </div>
 
             <text-area
@@ -203,6 +220,7 @@ export default {
         expected_close_date: '',
         contact_id: '',
         company_id: '',
+        owner_id: '',
         errors: [],
       },
     };
@@ -219,6 +237,7 @@ export default {
     this.form.expected_close_date = this.localDeal.expected_close_date?.raw ?? '';
     this.form.contact_id = this.localDeal.contact?.id ?? '';
     this.form.company_id = this.localDeal.company?.id ?? '';
+    this.form.owner_id = this.localDeal.owner?.id ?? this.layoutData?.user?.id ?? '';
   },
 
   methods: {
@@ -243,6 +262,7 @@ export default {
           expected_close_date: this.form.expected_close_date || null,
           contact_id: this.form.contact_id || null,
           company_id: this.form.company_id || null,
+          owner_id: this.form.owner_id || null,
         })
         .then((response) => {
           this.flash(this.$t('The deal has been updated'), 'success');

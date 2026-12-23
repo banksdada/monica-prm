@@ -24,6 +24,7 @@ class CreateDeal extends BaseService implements ServiceInterface
             'account_id' => 'required|uuid|exists:accounts,id',
             'vault_id' => 'required|uuid|exists:vaults,id',
             'author_id' => 'required|uuid|exists:users,id',
+            'owner_id' => 'nullable|uuid|exists:users,id',
             'contact_id' => 'nullable|uuid|exists:contacts,id',
             'company_id' => 'nullable|integer|exists:companies,id',
             'name' => 'required|string|max:255',
@@ -71,6 +72,10 @@ class CreateDeal extends BaseService implements ServiceInterface
         if (($this->data['company_id'] ?? null) !== null) {
             Company::where('vault_id', $this->vault->id)->findOrFail($this->data['company_id']);
         }
+
+        if (($this->data['owner_id'] ?? null) !== null) {
+            $this->author->account->users()->findOrFail($this->data['owner_id']);
+        }
     }
 
     private function createDeal(): void
@@ -80,6 +85,7 @@ class CreateDeal extends BaseService implements ServiceInterface
         $this->deal = Deal::create([
             'vault_id' => $this->vault->id,
             'author_id' => $this->author->id,
+            'owner_id' => $this->data['owner_id'] ?? $this->author->id,
             'contact_id' => $this->data['contact_id'] ?? null,
             'company_id' => $this->data['company_id'] ?? null,
             'name' => $this->data['name'],

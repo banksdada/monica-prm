@@ -24,6 +24,7 @@ class UpdateDeal extends BaseService implements ServiceInterface
             'account_id' => 'required|uuid|exists:accounts,id',
             'vault_id' => 'required|uuid|exists:vaults,id',
             'author_id' => 'required|uuid|exists:users,id',
+            'owner_id' => 'nullable|uuid|exists:users,id',
             'deal_id' => 'required|integer|exists:deals,id',
             'contact_id' => 'nullable|uuid|exists:contacts,id',
             'company_id' => 'nullable|integer|exists:companies,id',
@@ -74,12 +75,17 @@ class UpdateDeal extends BaseService implements ServiceInterface
         if (($this->data['company_id'] ?? null) !== null) {
             Company::where('vault_id', $this->vault->id)->findOrFail($this->data['company_id']);
         }
+
+        if (($this->data['owner_id'] ?? null) !== null) {
+            $this->author->account->users()->findOrFail($this->data['owner_id']);
+        }
     }
 
     private function updateDeal(): void
     {
         $stageChanged = $this->deal->stage !== $this->data['stage'];
 
+        $this->deal->owner_id = $this->data['owner_id'] ?? $this->deal->owner_id;
         $this->deal->contact_id = $this->data['contact_id'] ?? null;
         $this->deal->company_id = $this->data['company_id'] ?? null;
         $this->deal->name = $this->data['name'];

@@ -48,6 +48,43 @@ class CreateDealTest extends TestCase
         $this->assertEquals('2026-02-01', $deal->expected_close_date->format('Y-m-d'));
         $this->assertNull($deal->closed_at);
         $this->assertEquals(1, $deal->position);
+        $this->assertEquals($user->id, $deal->owner_id);
+    }
+
+    /** @test */
+    public function it_assigns_another_owner_from_the_account(): void
+    {
+        $user = $this->createUser();
+        $vault = $this->setPermissionInVault($user, Vault::PERMISSION_EDIT, $this->createVault($user->account));
+        $owner = \App\Models\User::factory()->create(['account_id' => $user->account_id]);
+
+        $deal = (new CreateDeal)->execute([
+            'account_id' => $user->account_id,
+            'author_id' => $user->id,
+            'vault_id' => $vault->id,
+            'owner_id' => $owner->id,
+            'name' => 'A deal',
+        ]);
+
+        $this->assertEquals($owner->id, $deal->owner_id);
+    }
+
+    /** @test */
+    public function it_fails_if_the_owner_doesnt_belong_to_the_account(): void
+    {
+        $this->expectException(\Illuminate\Database\Eloquent\ModelNotFoundException::class);
+
+        $user = $this->createUser();
+        $vault = $this->setPermissionInVault($user, Vault::PERMISSION_EDIT, $this->createVault($user->account));
+        $owner = \App\Models\User::factory()->create();
+
+        (new CreateDeal)->execute([
+            'account_id' => $user->account_id,
+            'author_id' => $user->id,
+            'vault_id' => $vault->id,
+            'owner_id' => $owner->id,
+            'name' => 'A deal',
+        ]);
     }
 
     /** @test */

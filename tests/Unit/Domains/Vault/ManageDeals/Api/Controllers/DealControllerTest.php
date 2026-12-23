@@ -64,6 +64,8 @@ class DealControllerTest extends ApiTestCase
         $response->assertStatus(201);
         $response->assertJsonPath('data.name', 'New retainer');
         $response->assertJsonPath('data.stage', Deal::STAGE_PROPOSAL);
+        $response->assertJsonPath('data.owner.id', $user->id);
+        $response->assertJsonPath('data.is_rotting', false);
 
         $this->assertDatabaseHas('deals', [
             'vault_id' => $vault->id,

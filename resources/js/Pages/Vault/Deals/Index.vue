@@ -12,6 +12,13 @@
           </div>
 
           <div class="flex items-center gap-4">
+            <select
+              v-model="ownerFilter"
+              class="rounded-md border-gray-300 text-sm dark:border-gray-700 dark:bg-gray-800">
+              <option value="">{{ $t('All owners') }}</option>
+              <option v-for="owner in data.owners" :key="owner.id" :value="owner.id">{{ owner.name }}</option>
+            </select>
+
             <button
               type="button"
               class="text-sm text-gray-500 hover:text-gray-900 dark:hover:text-gray-100"
@@ -27,19 +34,34 @@
           </div>
         </div>
 
-        <!-- totals -->
-        <div v-if="totals.length > 0" class="mb-5 flex flex-wrap gap-3">
+        <!-- stats -->
+        <div class="mb-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <div
             v-for="total in totals"
             :key="total.currency"
-            class="rounded-lg border border-gray-200 bg-white px-4 py-2 text-sm dark:border-gray-700 dark:bg-gray-900">
-            <span class="font-semibold">{{ total.currency }}</span>
-            <span class="ms-2 text-gray-500">{{ $t('Open') }}:</span>
-            {{ formatAmount(total.open_amount) }}
-            <span class="text-gray-400">({{ total.open_count }})</span>
-            <span class="ms-3 text-gray-500">{{ $t('Won') }}:</span>
-            {{ formatAmount(total.won_amount) }}
-            <span class="text-gray-400">({{ total.won_count }})</span>
+            class="rounded-lg border border-gray-200 bg-white p-3 text-sm dark:border-gray-700 dark:bg-gray-900">
+            <p class="text-xs uppercase tracking-wide text-gray-500">
+              {{ total.currency }} {{ $t('weighted pipeline') }}
+            </p>
+            <p class="mt-1 text-lg font-semibold">{{ formatAmount(total.weighted_amount) }}</p>
+            <p class="text-xs text-gray-500">
+              {{ formatAmount(total.open_amount) }} {{ $t('open') }} ({{ total.open_count }}) ·
+              {{ formatAmount(total.won_amount) }} {{ $t('won') }} ({{ total.won_count }})
+            </p>
+          </div>
+
+          <div class="rounded-lg border border-gray-200 bg-white p-3 text-sm dark:border-gray-700 dark:bg-gray-900">
+            <p class="text-xs uppercase tracking-wide text-gray-500">{{ $t('Win rate') }}</p>
+            <p class="mt-1 text-lg font-semibold">{{ winRate === null ? '—' : `${winRate}%` }}</p>
+            <p class="text-xs text-gray-500">{{ wonCount }} {{ $t('won') }} / {{ lostCount }} {{ $t('lost') }}</p>
+          </div>
+
+          <div class="rounded-lg border border-gray-200 bg-white p-3 text-sm dark:border-gray-700 dark:bg-gray-900">
+            <p class="text-xs uppercase tracking-wide text-gray-500">{{ $t('Avg. sales cycle') }}</p>
+            <p class="mt-1 text-lg font-semibold">
+              {{ avgCycleDays === null ? '—' : `${avgCycleDays} ${$t('days')}` }}
+            </p>
+            <p class="text-xs text-gray-500">{{ $t('From creation to won') }}</p>
           </div>
         </div>
 
@@ -123,6 +145,15 @@
                   </option>
                 </select>
               </div>
+
+              <div>
+                <label class="mb-2 block text-sm dark:text-gray-100">{{ $t('Owner') }}</label>
+                <select
+                  v-model="form.owner_id"
+                  class="block w-full rounded-md border-gray-300 dark:border-gray-700 dark:bg-gray-800">
+                  <option v-for="owner in data.owners" :key="owner.id" :value="owner.id">{{ owner.name }}</option>
+                </select>
+              </div>
             </div>
 
             <text-area
@@ -184,6 +215,15 @@
                   <span v-if="deal.company">🏭 {{ deal.company.name }}</span>
                 </div>
 
+                <div class="mt-1 flex items-center justify-between gap-2 text-xs">
+                  <span v-if="deal.owner" class="text-gray-500">👤 {{ deal.owner.name }}</span>
+                  <span
+                    v-if="deal.is_rotting"
+                    class="rounded-full bg-amber-100 px-2 py-0.5 font-medium text-amber-800 dark:bg-amber-900/40 dark:text-amber-200">
+                    ⏰ {{ data.rotting_days }} {{ $t('days') }}
+                  </span>
+                </div>
+
                 <p v-if="deal.expected_close_date" class="mt-1 text-xs text-gray-400">
                   {{ $t('Close date') }}: {{ deal.expected_close_date.formatted }}
                 </p>
@@ -206,6 +246,7 @@
                 <th class="px-4 py-2 text-left font-medium">{{ $t('Amount') }}</th>
                 <th class="px-4 py-2 text-left font-medium">{{ $t('Contact') }}</th>
                 <th class="px-4 py-2 text-left font-medium">{{ $t('Company') }}</th>
+                <th class="px-4 py-2 text-left font-medium">{{ $t('Owner') }}</th>
                 <th class="px-4 py-2 text-left font-medium">{{ $t('Close date') }}</th>
               </tr>
             </thead>
@@ -224,10 +265,11 @@
                 </td>
                 <td class="px-4 py-2">{{ deal.contact?.name ?? '—' }}</td>
                 <td class="px-4 py-2">{{ deal.company?.name ?? '—' }}</td>
+                <td class="px-4 py-2">{{ deal.owner?.name ?? '—' }}</td>
                 <td class="px-4 py-2">{{ deal.expected_close_date?.formatted ?? '—' }}</td>
               </tr>
               <tr v-if="localDeals.length === 0">
-                <td colspan="6" class="px-4 py-6 text-center text-gray-500">{{ $t('No deals yet.') }}</td>
+                <td colspan="7" class="px-4 py-6 text-center text-gray-500">{{ $t('No deals yet.') }}</td>
               </tr>
             </tbody>
           </table>
@@ -281,6 +323,7 @@ export default {
       loadingState: '',
       createModalShown: false,
       dragging: null,
+      ownerFilter: '',
       localDeals: [],
       form: {
         name: '',
@@ -291,18 +334,34 @@ export default {
         expected_close_date: '',
         contact_id: '',
         company_id: '',
+        owner_id: '',
         errors: [],
       },
     };
   },
 
   computed: {
+    filteredDeals() {
+      if (!this.ownerFilter) {
+        return this.localDeals;
+      }
+
+      return this.localDeals.filter((deal) => String(deal.owner?.id) === String(this.ownerFilter));
+    },
+
     totals() {
       const groups = {};
 
-      this.localDeals.forEach((deal) => {
+      this.filteredDeals.forEach((deal) => {
         const currency = deal.currency;
-        groups[currency] ??= { currency, open_amount: 0, open_count: 0, won_amount: 0, won_count: 0 };
+        groups[currency] ??= {
+          currency,
+          open_amount: 0,
+          open_count: 0,
+          weighted_amount: 0,
+          won_amount: 0,
+          won_count: 0,
+        };
 
         if (deal.stage === 'won') {
           groups[currency].won_amount += deal.amount ?? 0;
@@ -310,16 +369,47 @@ export default {
         } else if (deal.stage !== 'lost') {
           groups[currency].open_amount += deal.amount ?? 0;
           groups[currency].open_count += 1;
+          groups[currency].weighted_amount += ((deal.amount ?? 0) * (deal.probability ?? 0)) / 100;
         }
       });
 
       return Object.values(groups);
+    },
+
+    wonCount() {
+      return this.localDeals.filter((deal) => deal.stage === 'won').length;
+    },
+
+    lostCount() {
+      return this.localDeals.filter((deal) => deal.stage === 'lost').length;
+    },
+
+    winRate() {
+      const closed = this.wonCount + this.lostCount;
+
+      return closed === 0 ? null : Math.round((this.wonCount / closed) * 100);
+    },
+
+    avgCycleDays() {
+      const won = this.localDeals.filter((deal) => deal.stage === 'won' && deal.closed_at_raw && deal.created_at_raw);
+
+      if (won.length === 0) {
+        return null;
+      }
+
+      const total = won.reduce(
+        (sum, deal) => sum + (new Date(deal.closed_at_raw) - new Date(deal.created_at_raw)) / 86400000,
+        0,
+      );
+
+      return Math.round(total / won.length);
     },
   },
 
   mounted() {
     this.localDeals = this.data.deals;
     this.form.currency = this.data.currencies[0] ?? 'USD';
+    this.form.owner_id = this.layoutData?.user?.id ?? '';
   },
 
   methods: {
@@ -332,7 +422,7 @@ export default {
     },
 
     dealsInStage(stage) {
-      return this.localDeals.filter((deal) => deal.stage === stage);
+      return this.filteredDeals.filter((deal) => deal.stage === stage);
     },
 
     formatAmount(amount) {
@@ -386,6 +476,7 @@ export default {
           expected_close_date: this.form.expected_close_date || null,
           contact_id: this.form.contact_id || null,
           company_id: this.form.company_id || null,
+          owner_id: this.form.owner_id || null,
         })
         .then((response) => {
           this.flash(this.$t('The deal has been created'), 'success');
@@ -398,6 +489,7 @@ export default {
           this.form.expected_close_date = '';
           this.form.contact_id = '';
           this.form.company_id = '';
+          this.form.owner_id = this.layoutData?.user?.id ?? '';
         })
         .catch((error) => {
           this.loadingState = null;

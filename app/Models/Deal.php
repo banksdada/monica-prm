@@ -46,6 +46,18 @@ class Deal extends Model
     ];
 
     /**
+     * Probability of closing, per stage, used by the weighted forecast.
+     */
+    public const STAGE_PROBABILITIES = [
+        self::STAGE_LEAD => 10,
+        self::STAGE_QUALIFIED => 25,
+        self::STAGE_PROPOSAL => 50,
+        self::STAGE_NEGOTIATION => 75,
+        self::STAGE_WON => 100,
+        self::STAGE_LOST => 0,
+    ];
+
+    /**
      * The attributes that are mass assignable.
      *
      * @var list<string>
@@ -53,6 +65,7 @@ class Deal extends Model
     protected $fillable = [
         'vault_id',
         'author_id',
+        'owner_id',
         'contact_id',
         'company_id',
         'name',
@@ -103,6 +116,30 @@ class Deal extends Model
     }
 
     /**
+     * Probability of closing for the given stage, in percent.
+     */
+    public static function probability(string $stage): int
+    {
+        return self::STAGE_PROBABILITIES[$stage] ?? 0;
+    }
+
+    /**
+     * Whether the deal has had no activity for longer than the configured
+     * rotting delay, and is still open.
+     */
+    public function isRotting(): bool
+    {
+        if (! in_array($this->stage, self::OPEN_STAGES, true)) {
+            return false;
+        }
+
+        $days = (int) config('monica.deal_rotting_days', 14);
+
+        return $this->updated_at !== null
+            && $this->updated_at->lt(now()->subDays($days));
+    }
+
+    /**
      * Get the vault associated with the deal.
      *
      * @return \Illuminate\Database\Eloquent\Relations\BelongsTo<\App\Models\Vault, $this>
@@ -120,6 +157,16 @@ class Deal extends Model
     public function author(): BelongsTo
     {
         return $this->belongsTo(User::class, 'author_id');
+    }
+
+    /**
+     * Get the owner associated with the deal.
+     *
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo<\App\Models\User, $this>
+     */
+    public function owner(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'owner_id');
     }
 
     /**

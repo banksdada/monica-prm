@@ -33,24 +33,25 @@ Generate a key once:
 php -r "echo 'base64:'.base64_encode(random_bytes(32)).PHP_EOL;"
 ```
 
-| Variable                                                                                       | Required    | Value                          |
-| ---------------------------------------------------------------------------------------------- | ----------- | ------------------------------ |
-| `APP_KEY`                                                                                      | yes         | the generated `base64:...` key |
-| `APP_URL`                                                                                      | yes         | `https://crm.yourdomain.com`   |
-| `APP_ENV`                                                                                      | yes         | `production`                   |
-| `APP_DEBUG`                                                                                    | yes         | `false`                        |
-| `DB_CONNECTION`                                                                                | yes         | `mysql` (or `pgsql`)           |
-| `DB_HOST`                                                                                      | yes         | database host from Coolify     |
-| `DB_PORT`                                                                                      | yes         | `3306` (or `5432`)             |
-| `DB_DATABASE`                                                                                  | yes         | database name                  |
-| `DB_USERNAME`                                                                                  | yes         | database user                  |
-| `DB_PASSWORD`                                                                                  | yes         | database password              |
-| `SESSION_DRIVER`                                                                               | recommended | `database`                     |
-| `CACHE_STORE`                                                                                  | recommended | `database`                     |
-| `QUEUE_CONNECTION`                                                                             | recommended | `database`                     |
-| `LOG_CHANNEL`                                                                                  | recommended | `stderr`                       |
-| `SCOUT_DRIVER`                                                                                 | recommended | `database`                     |
-| `MAIL_MAILER`, `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_FROM_ADDRESS` | for email   | your mail provider             |
+| Variable                                                                                       | Required    | Value                                                                          |
+| ---------------------------------------------------------------------------------------------- | ----------- | ------------------------------------------------------------------------------ |
+| `APP_KEY`                                                                                      | yes         | the generated `base64:...` key                                                 |
+| `APP_URL`                                                                                      | yes         | `https://crm.yourdomain.com`                                                   |
+| `APP_ENV`                                                                                      | yes         | `production`                                                                   |
+| `APP_DEBUG`                                                                                    | yes         | `false`                                                                        |
+| `DB_CONNECTION`                                                                                | yes         | `mysql` (or `pgsql`)                                                           |
+| `DB_HOST`                                                                                      | yes         | database host from Coolify                                                     |
+| `DB_PORT`                                                                                      | yes         | `3306` (or `5432`)                                                             |
+| `DB_DATABASE`                                                                                  | yes         | database name                                                                  |
+| `DB_USERNAME`                                                                                  | yes         | database user                                                                  |
+| `DB_PASSWORD`                                                                                  | yes         | database password                                                              |
+| `SESSION_DRIVER`                                                                               | recommended | `database`                                                                     |
+| `CACHE_STORE`                                                                                  | recommended | `database`                                                                     |
+| `QUEUE_CONNECTION`                                                                             | recommended | `database`                                                                     |
+| `LOG_CHANNEL`                                                                                  | recommended | `stderr`                                                                       |
+| `SCOUT_DRIVER`                                                                                 | recommended | `database`                                                                     |
+| `MAIL_MAILER`, `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_FROM_ADDRESS` | for email   | your mail provider                                                             |
+| `DEAL_ROTTING_DAYS`                                                                            | optional    | days without activity before an open deal is flagged as rotting (default `14`) |
 
 ### Security variables (see `global_test.md`)
 

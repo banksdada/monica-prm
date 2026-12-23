@@ -46,6 +46,10 @@ Use `read` only when a service just displays data.
 
 Deal stages: `lead`, `qualified`, `proposal`, `negotiation`, `won`, `lost`.
 
+Deal responses include `probability` (percent), `weighted_amount`
+(`amount × probability`), `is_rotting` (open deal with no activity for
+`DEAL_ROTTING_DAYS`, default 14) and `owner` (the user responsible for it).
+
 ## Examples
 
 Create a deal:
