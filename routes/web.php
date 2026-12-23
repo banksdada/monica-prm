@@ -99,6 +99,8 @@ use App\Domains\Vault\ManageCalendar\Web\Controllers\VaultCalendarController;
 use App\Domains\Vault\ManageCompanies\Web\Controllers\VaultCompanyController;
 use App\Domains\Vault\ManageDeals\Web\Controllers\DealController;
 use App\Domains\Vault\ManageDeals\Web\Controllers\DealFieldController;
+use App\Domains\Vault\ManageDeals\Web\Controllers\DealLineItemController;
+use App\Domains\Vault\ManageDeals\Web\Controllers\DealQuoteController;
 use App\Domains\Vault\ManageDeals\Web\Controllers\DealSavedViewController;
 use App\Domains\Vault\ManageDeals\Web\Controllers\DealTaskController;
 use App\Domains\Vault\ManageFiles\Web\Controllers\VaultFileController;
@@ -508,6 +510,12 @@ Route::middleware([
                 Route::put('{deal}/tasks/{task}', [DealTaskController::class, 'update'])->name('task.update');
                 Route::put('{deal}/tasks/{task}/toggle', [DealTaskController::class, 'toggle'])->name('task.toggle');
                 Route::delete('{deal}/tasks/{task}', [DealTaskController::class, 'destroy'])->name('task.destroy');
+
+                Route::post('{deal}/lineItems', [DealLineItemController::class, 'store'])->name('line_item.store');
+                Route::put('{deal}/lineItems/{item}', [DealLineItemController::class, 'update'])->name('line_item.update');
+                Route::delete('{deal}/lineItems/{item}', [DealLineItemController::class, 'destroy'])->name('line_item.destroy');
+
+                Route::get('{deal}/quote', [DealQuoteController::class, 'show'])->name('quote');
             });
 
             // vault settings

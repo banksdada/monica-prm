@@ -219,4 +219,14 @@ class Deal extends Model
     {
         return $this->hasMany(DealFieldValue::class);
     }
+
+    /**
+     * Get the line items associated with the deal.
+     *
+     * @return \Illuminate\Database\Eloquent\Relations\HasMany<\App\Models\DealLineItem, $this>
+     */
+    public function lineItems(): HasMany
+    {
+        return $this->hasMany(DealLineItem::class)->orderBy('position');
+    }
 }

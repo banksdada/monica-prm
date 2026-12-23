@@ -191,6 +191,33 @@ class DealControllerTest extends ApiTestCase
     }
 
     /** @test */
+    public function it_manages_the_line_items_of_a_deal(): void
+    {
+        $user = $this->createUser(['read', 'write']);
+        $vault = Vault::factory()->create(['account_id' => $user->account_id]);
+        $this->setPermissionInVault($user, Vault::PERMISSION_EDIT, $vault);
+        $deal = Deal::create(['vault_id' => $vault->id, 'name' => 'A deal', 'stage' => Deal::STAGE_LEAD, 'currency' => 'GBP']);
+
+        $response = $this->post('/api/vaults/'.$vault->id.'/deals/'.$deal->id.'/lineItems', [
+            'name' => 'Design work',
+            'quantity' => 2,
+            'unit_price' => 250,
+        ]);
+        $response->assertStatus(201);
+        $response->assertJsonPath('data.total', 500);
+        $itemId = $response->json('data.id');
+
+        $this->get('/api/vaults/'.$vault->id.'/deals/'.$deal->id.'/lineItems')
+            ->assertStatus(200)
+            ->assertJsonPath('data.0.name', 'Design work');
+
+        $this->delete('/api/vaults/'.$vault->id.'/deals/'.$deal->id.'/lineItems/'.$itemId)
+            ->assertStatus(200);
+
+        $this->assertDatabaseMissing('deal_line_items', ['id' => $itemId]);
+    }
+
+    /** @test */
     public function it_cant_access_a_vault_of_another_account(): void
     {
         $this->createUser(['read']);

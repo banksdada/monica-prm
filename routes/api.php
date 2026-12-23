@@ -4,6 +4,7 @@ use App\Domains\Contact\ManageContact\Api\Controllers\ContactController;
 use App\Domains\Settings\ManageUsers\Api\Controllers\UserController;
 use App\Domains\Vault\ManageCompanies\Api\Controllers\CompanyController;
 use App\Domains\Vault\ManageDeals\Api\Controllers\DealController;
+use App\Domains\Vault\ManageDeals\Api\Controllers\DealLineItemController;
 use App\Domains\Vault\ManageDeals\Api\Controllers\DealTaskController;
 use App\Domains\Vault\ManageVault\Api\Controllers\VaultController;
 use App\Domains\Vault\ManageWebhooks\Api\Controllers\WebhookController;
@@ -40,6 +41,10 @@ Route::middleware('auth:sanctum')->name('api.')->group(function () {
         Route::put('deals/{deal}/tasks/{task}', [DealTaskController::class, 'update'])->name('deals.tasks.update');
         Route::put('deals/{deal}/tasks/{task}/toggle', [DealTaskController::class, 'toggle'])->name('deals.tasks.toggle');
         Route::delete('deals/{deal}/tasks/{task}', [DealTaskController::class, 'destroy'])->name('deals.tasks.destroy');
+        Route::get('deals/{deal}/lineItems', [DealLineItemController::class, 'index'])->name('deals.line_items.index');
+        Route::post('deals/{deal}/lineItems', [DealLineItemController::class, 'store'])->name('deals.line_items.store');
+        Route::put('deals/{deal}/lineItems/{item}', [DealLineItemController::class, 'update'])->name('deals.line_items.update');
+        Route::delete('deals/{deal}/lineItems/{item}', [DealLineItemController::class, 'destroy'])->name('deals.line_items.destroy');
         Route::apiResource('companies', CompanyController::class)->only(['index', 'show']);
         Route::apiResource('contacts', ContactController::class)->only(['index', 'show']);
         Route::apiResource('webhooks', WebhookController::class);

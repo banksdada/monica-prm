@@ -8,6 +8,7 @@ use App\Models\Contact;
 use App\Models\Deal;
 use App\Models\DealActivity;
 use App\Models\DealFieldDefinition;
+use App\Models\DealLineItem;
 use App\Models\DealSavedView;
 use App\Models\DealTask;
 use App\Models\User;
@@ -132,6 +133,10 @@ class DealIndexViewHelper
                 ->get()
                 ->map(fn ($task) => self::dtoTask($deal, $task, $user))
                 ->values(),
+            'line_items' => $deal->lineItems
+                ->map(fn (DealLineItem $item) => self::dtoLineItem($deal, $item))
+                ->values(),
+            'line_items_total' => $deal->lineItems->sum(fn (DealLineItem $item) => $item->total()),
             'stages' => self::stages(),
             'contacts' => self::contacts($vault),
             'companies' => self::companies($vault),
@@ -150,6 +155,43 @@ class DealIndexViewHelper
                 'task_store' => route('vault.deals.task.store', [
                     'vault' => $vault->id,
                     'deal' => $deal->id,
+                ]),
+                'line_item_store' => route('vault.deals.line_item.store', [
+                    'vault' => $vault->id,
+                    'deal' => $deal->id,
+                ]),
+                'quote' => route('vault.deals.quote', [
+                    'vault' => $vault->id,
+                    'deal' => $deal->id,
+                ]),
+            ],
+        ];
+    }
+
+    /**
+     * Represent a line item of a deal in the frontend.
+     */
+    public static function dtoLineItem(Deal $deal, DealLineItem $item): array
+    {
+        return [
+            'id' => $item->id,
+            'name' => $item->name,
+            'description' => $item->description,
+            'quantity' => (float) $item->quantity,
+            'unit_price' => (float) $item->unit_price,
+            'unit_price_formatted' => number_format((float) $item->unit_price, 2, '.', ','),
+            'total' => $item->total(),
+            'total_formatted' => number_format($item->total(), 2, '.', ','),
+            'url' => [
+                'update' => route('vault.deals.line_item.update', [
+                    'vault' => $deal->vault_id,
+                    'deal' => $deal->id,
+                    'item' => $item->id,
+                ]),
+                'destroy' => route('vault.deals.line_item.destroy', [
+                    'vault' => $deal->vault_id,
+                    'deal' => $deal->id,
+                    'item' => $item->id,
                 ]),
             ],
         ];

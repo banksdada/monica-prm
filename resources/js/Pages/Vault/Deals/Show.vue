@@ -260,6 +260,90 @@
           </p>
         </div>
 
+        <!-- line items -->
+        <div class="mt-8">
+          <div class="mb-3 flex items-center justify-between">
+            <h2 class="text-lg font-semibold text-gray-900 dark:text-gray-100">{{ $t('Line items') }}</h2>
+            <a :href="data.url.quote" target="_blank" class="text-sm text-blue-500 hover:underline">
+              {{ $t('Open the quote') }} ↗
+            </a>
+          </div>
+
+          <form
+            class="mb-4 rounded-lg border border-gray-200 bg-white p-4 dark:border-gray-700 dark:bg-gray-900"
+            @submit.prevent="addLineItem()">
+            <errors :errors="lineItemForm.errors" />
+
+            <div class="flex flex-wrap items-end gap-2">
+              <text-input
+                v-model="lineItemForm.name"
+                :label="$t('Name')"
+                :input-class="'block w-full'"
+                :required="true"
+                :maxlength="255"
+                class="min-w-48 flex-1" />
+              <text-input
+                v-model="lineItemForm.quantity"
+                :label="$t('Qty')"
+                :type="'number'"
+                :input-class="'block w-full'"
+                :min="0.01"
+                :step="'0.01'" />
+              <text-input
+                v-model="lineItemForm.unit_price"
+                :label="$t('Unit price')"
+                :type="'number'"
+                :input-class="'block w-full'"
+                :min="0"
+                :step="'0.01'" />
+              <pretty-button :text="$t('Add item')" :state="lineItemLoadingState" :icon="'plus'" />
+            </div>
+          </form>
+
+          <table
+            v-if="localLineItems.length > 0"
+            class="w-full rounded-lg border border-gray-200 bg-white text-sm dark:border-gray-700 dark:bg-gray-900">
+            <thead>
+              <tr class="border-b border-gray-200 text-left text-xs uppercase text-gray-500 dark:border-gray-700">
+                <th class="px-4 py-2">{{ $t('Name') }}</th>
+                <th class="px-4 py-2 text-right">{{ $t('Qty') }}</th>
+                <th class="px-4 py-2 text-right">{{ $t('Unit price') }}</th>
+                <th class="px-4 py-2 text-right">{{ $t('Total') }}</th>
+                <th class="w-10"></th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr
+                v-for="item in localLineItems"
+                :key="item.id"
+                class="border-b border-gray-100 last:border-b-0 dark:border-gray-800">
+                <td class="px-4 py-2">{{ item.name }}</td>
+                <td class="px-4 py-2 text-right">{{ item.quantity }}</td>
+                <td class="px-4 py-2 text-right">{{ localDeal.currency }} {{ item.unit_price_formatted }}</td>
+                <td class="px-4 py-2 text-right">{{ localDeal.currency }} {{ item.total_formatted }}</td>
+                <td class="px-2">
+                  <button type="button" class="text-gray-400 hover:text-red-500" @click="destroyLineItem(item)">
+                    ×
+                  </button>
+                </td>
+              </tr>
+            </tbody>
+            <tfoot>
+              <tr class="border-t border-gray-200 dark:border-gray-700">
+                <td colspan="3" class="px-4 py-2 text-right font-semibold">{{ $t('Total') }}</td>
+                <td class="px-4 py-2 text-right font-semibold">{{ localDeal.currency }} {{ lineItemsTotal }}</td>
+                <td></td>
+              </tr>
+            </tfoot>
+          </table>
+
+          <p
+            v-else
+            class="rounded-lg border border-gray-200 bg-white p-5 text-center text-sm text-gray-500 dark:border-gray-700 dark:bg-gray-900">
+            {{ $t('No line items yet.') }}
+          </p>
+        </div>
+
         <!-- activity timeline -->
         <div class="mt-8">
           <h2 class="mb-3 text-lg font-semibold text-gray-900 dark:text-gray-100">{{ $t('Activity') }}</h2>
@@ -373,6 +457,14 @@ export default {
       localDeal: null,
       localActivities: [],
       localTasks: [],
+      localLineItems: [],
+      lineItemLoadingState: '',
+      lineItemForm: {
+        name: '',
+        quantity: 1,
+        unit_price: 0,
+        errors: [],
+      },
       taskForm: {
         label: '',
         due_at: '',
@@ -398,10 +490,19 @@ export default {
     };
   },
 
+  computed: {
+    lineItemsTotal() {
+      const total = this.localLineItems.reduce((sum, item) => sum + item.total, 0);
+
+      return total.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    },
+  },
+
   mounted() {
     this.localDeal = this.data.deal;
     this.localActivities = this.data.activities;
     this.localTasks = this.data.tasks;
+    this.localLineItems = this.data.line_items;
 
     this.form.name = this.localDeal.name;
     this.form.description = this.localDeal.description ?? '';
@@ -534,6 +635,35 @@ export default {
         }
 
         return (a.due_at?.raw ?? '9999-12-31').localeCompare(b.due_at?.raw ?? '9999-12-31');
+      });
+    },
+
+    addLineItem() {
+      this.lineItemLoadingState = 'loading';
+
+      axios
+        .post(this.data.url.line_item_store, {
+          name: this.lineItemForm.name,
+          quantity: this.lineItemForm.quantity,
+          unit_price: this.lineItemForm.unit_price,
+        })
+        .then((response) => {
+          this.flash(this.$t('The line item has been added'), 'success');
+          this.localLineItems.push(response.data.data);
+          this.lineItemForm.name = '';
+          this.lineItemForm.quantity = 1;
+          this.lineItemForm.unit_price = 0;
+          this.lineItemLoadingState = null;
+        })
+        .catch((error) => {
+          this.lineItemLoadingState = null;
+          this.lineItemForm.errors = error.response.data;
+        });
+    },
+
+    destroyLineItem(item) {
+      axios.delete(item.url.destroy).then(() => {
+        this.localLineItems = this.localLineItems.filter((x) => x.id !== item.id);
       });
     },
 
