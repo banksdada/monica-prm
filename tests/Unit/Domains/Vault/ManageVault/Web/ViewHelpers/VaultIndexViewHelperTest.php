@@ -60,6 +60,7 @@ class VaultIndexViewHelperTest extends TestCase
                     'journals' => env('APP_URL').'/vaults/'.$vault->id.'/journals',
                     'groups' => env('APP_URL').'/vaults/'.$vault->id.'/groups',
                     'companies' => env('APP_URL').'/vaults/'.$vault->id.'/companies',
+                    'deals' => env('APP_URL').'/vaults/'.$vault->id.'/deals',
                     'tasks' => env('APP_URL').'/vaults/'.$vault->id.'/tasks',
                     'files' => env('APP_URL').'/vaults/'.$vault->id.'/files',
                     'reports' => env('APP_URL').'/vaults/'.$vault->id.'/reports',

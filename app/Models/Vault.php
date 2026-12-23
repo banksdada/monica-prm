@@ -154,6 +154,16 @@ class Vault extends Model
     }
 
     /**
+     * Get the deals associated with the vault.
+     *
+     * @return \Illuminate\Database\Eloquent\Relations\HasMany<\App\Models\Deal, $this>
+     */
+    public function deals(): HasMany
+    {
+        return $this->hasMany(Deal::class);
+    }
+
+    /**
      * Get the groups associated with the vault.
      *
      * @return \Illuminate\Database\Eloquent\Relations\HasMany<\App\Models\Group, $this>

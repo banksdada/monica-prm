@@ -97,6 +97,7 @@ use App\Domains\Settings\ManageUserPreferences\Web\Controllers\PreferencesTimezo
 use App\Domains\Settings\ManageUsers\Web\Controllers\UserController;
 use App\Domains\Vault\ManageCalendar\Web\Controllers\VaultCalendarController;
 use App\Domains\Vault\ManageCompanies\Web\Controllers\VaultCompanyController;
+use App\Domains\Vault\ManageDeals\Web\Controllers\DealController;
 use App\Domains\Vault\ManageFiles\Web\Controllers\VaultFileController;
 use App\Domains\Vault\ManageJournals\Web\Controllers\JournalController;
 use App\Domains\Vault\ManageJournals\Web\Controllers\JournalMetricController;
@@ -479,6 +480,16 @@ Route::middleware([
             Route::prefix('companies')->name('vault.companies.')->group(function () {
                 Route::get('', [VaultCompanyController::class, 'index'])->name('index');
                 Route::get('{company}', [VaultCompanyController::class, 'show'])->name('show');
+            });
+
+            // deals
+            Route::prefix('deals')->name('vault.deals.')->group(function () {
+                Route::get('', [DealController::class, 'index'])->name('index');
+                Route::post('', [DealController::class, 'store'])->name('store');
+                Route::get('{deal}', [DealController::class, 'show'])->name('show');
+                Route::put('{deal}', [DealController::class, 'update'])->name('update');
+                Route::put('{deal}/stage', [DealController::class, 'updateStage'])->name('stage.update');
+                Route::delete('{deal}', [DealController::class, 'destroy'])->name('destroy');
             });
 
             // vault settings

@@ -1,6 +1,9 @@
 <?php
 
+use App\Domains\Contact\ManageContact\Api\Controllers\ContactController;
 use App\Domains\Settings\ManageUsers\Api\Controllers\UserController;
+use App\Domains\Vault\ManageCompanies\Api\Controllers\CompanyController;
+use App\Domains\Vault\ManageDeals\Api\Controllers\DealController;
 use App\Domains\Vault\ManageVault\Api\Controllers\VaultController;
 use Illuminate\Support\Facades\Route;
 
@@ -22,4 +25,12 @@ Route::middleware('auth:sanctum')->name('api.')->group(function () {
 
     // vaults
     Route::apiResource('vaults', VaultController::class);
+
+    // data inside a vault
+    Route::prefix('vaults/{vault}')->group(function () {
+        Route::apiResource('deals', DealController::class);
+        Route::put('deals/{deal}/stage', [DealController::class, 'updateStage'])->name('deals.stage.update');
+        Route::apiResource('companies', CompanyController::class)->only(['index', 'show']);
+        Route::apiResource('contacts', ContactController::class)->only(['index', 'show']);
+    });
 });

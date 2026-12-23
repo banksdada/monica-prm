@@ -1,0 +1,146 @@
+<?php
+
+namespace Tests\Unit\Domains\Vault\ManageDeals\Api\Controllers;
+
+use App\Models\Deal;
+use App\Models\Vault;
+use Tests\ApiTestCase;
+
+class DealControllerTest extends ApiTestCase
+{
+    /** @test */
+    public function it_lists_the_deals_of_a_vault(): void
+    {
+        $user = $this->createUser(['read']);
+        $vault = Vault::factory()->create(['account_id' => $user->account_id]);
+
+        $deal = Deal::create([
+            'vault_id' => $vault->id,
+            'name' => 'Website redesign',
+            'stage' => Deal::STAGE_QUALIFIED,
+            'amount' => 1500,
+            'currency' => 'GBP',
+        ]);
+
+        $response = $this->get('/api/vaults/'.$vault->id.'/deals');
+
+        $response->assertStatus(200);
+        $response->assertJsonPath('data.0.id', $deal->id);
+        $response->assertJsonPath('data.0.name', 'Website redesign');
+        $response->assertJsonPath('data.0.stage', Deal::STAGE_QUALIFIED);
+    }
+
+    /** @test */
+    public function it_filters_the_deals_by_stage(): void
+    {
+        $user = $this->createUser(['read']);
+        $vault = Vault::factory()->create(['account_id' => $user->account_id]);
+
+        Deal::create(['vault_id' => $vault->id, 'name' => 'Lead deal', 'stage' => Deal::STAGE_LEAD, 'currency' => 'USD']);
+        $won = Deal::create(['vault_id' => $vault->id, 'name' => 'Won deal', 'stage' => Deal::STAGE_WON, 'currency' => 'USD']);
+
+        $response = $this->get('/api/vaults/'.$vault->id.'/deals?stage=won');
+
+        $response->assertStatus(200);
+        $response->assertJsonCount(1, 'data');
+        $response->assertJsonPath('data.0.id', $won->id);
+    }
+
+    /** @test */
+    public function it_stores_a_deal(): void
+    {
+        $user = $this->createUser(['write']);
+        $vault = Vault::factory()->create(['account_id' => $user->account_id]);
+        $this->setPermissionInVault($user, Vault::PERMISSION_EDIT, $vault);
+
+        $response = $this->post('/api/vaults/'.$vault->id.'/deals', [
+            'name' => 'New retainer',
+            'stage' => Deal::STAGE_PROPOSAL,
+            'amount' => 2500,
+            'currency' => 'GBP',
+            'expected_close_date' => '2026-03-15',
+        ]);
+
+        $response->assertStatus(201);
+        $response->assertJsonPath('data.name', 'New retainer');
+        $response->assertJsonPath('data.stage', Deal::STAGE_PROPOSAL);
+
+        $this->assertDatabaseHas('deals', [
+            'vault_id' => $vault->id,
+            'name' => 'New retainer',
+            'stage' => Deal::STAGE_PROPOSAL,
+            'currency' => 'GBP',
+        ]);
+    }
+
+    /** @test */
+    public function it_updates_a_deal(): void
+    {
+        $user = $this->createUser(['write']);
+        $vault = Vault::factory()->create(['account_id' => $user->account_id]);
+        $this->setPermissionInVault($user, Vault::PERMISSION_EDIT, $vault);
+
+        $deal = Deal::create(['vault_id' => $vault->id, 'name' => 'Old name', 'stage' => Deal::STAGE_LEAD, 'currency' => 'USD']);
+
+        $response = $this->put('/api/vaults/'.$vault->id.'/deals/'.$deal->id, [
+            'name' => 'New name',
+        ]);
+
+        $response->assertStatus(200);
+        $response->assertJsonPath('data.name', 'New name');
+        $response->assertJsonPath('data.stage', Deal::STAGE_LEAD);
+    }
+
+    /** @test */
+    public function it_moves_a_deal_to_another_stage(): void
+    {
+        $user = $this->createUser(['write']);
+        $vault = Vault::factory()->create(['account_id' => $user->account_id]);
+        $this->setPermissionInVault($user, Vault::PERMISSION_EDIT, $vault);
+
+        $deal = Deal::create(['vault_id' => $vault->id, 'name' => 'A deal', 'stage' => Deal::STAGE_LEAD, 'currency' => 'USD']);
+
+        $response = $this->put('/api/vaults/'.$vault->id.'/deals/'.$deal->id.'/stage', [
+            'stage' => Deal::STAGE_WON,
+        ]);
+
+        $response->assertStatus(200);
+        $response->assertJsonPath('data.stage', Deal::STAGE_WON);
+    }
+
+    /** @test */
+    public function it_deletes_a_deal(): void
+    {
+        $user = $this->createUser(['write']);
+        $vault = Vault::factory()->create(['account_id' => $user->account_id]);
+        $this->setPermissionInVault($user, Vault::PERMISSION_EDIT, $vault);
+
+        $deal = Deal::create(['vault_id' => $vault->id, 'name' => 'A deal', 'stage' => Deal::STAGE_LEAD, 'currency' => 'USD']);
+
+        $this->delete('/api/vaults/'.$vault->id.'/deals/'.$deal->id)
+            ->assertStatus(200);
+
+        $this->assertDatabaseMissing('deals', ['id' => $deal->id]);
+    }
+
+    /** @test */
+    public function it_cant_access_a_vault_of_another_account(): void
+    {
+        $this->createUser(['read']);
+        $vault = Vault::factory()->create();
+
+        $this->get('/api/vaults/'.$vault->id.'/deals')
+            ->assertResourceNotFound();
+    }
+
+    /** @test */
+    public function it_cant_create_a_deal_without_the_write_ability(): void
+    {
+        $user = $this->createUser(['read']);
+        $vault = Vault::factory()->create(['account_id' => $user->account_id]);
+        $this->setPermissionInVault($user, Vault::PERMISSION_EDIT, $vault);
+
+        $this->post('/api/vaults/'.$vault->id.'/deals', ['name' => 'A deal'])
+            ->assertStatus(403);
+    }
+}

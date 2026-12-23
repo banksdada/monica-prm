@@ -56,6 +56,9 @@ class VaultIndexViewHelper
                     'companies' => route('vault.companies.index', [
                         'vault' => $vault->id,
                     ]),
+                    'deals' => route('vault.deals.index', [
+                        'vault' => $vault->id,
+                    ]),
                     'tasks' => route('vault.tasks.index', [
                         'vault' => $vault->id,
                     ]),

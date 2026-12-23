@@ -22,6 +22,16 @@
 
 ## Monica is an open source personal relationship management system, that lets you document your life.
 
+> [!NOTE]
+> **This fork (`monica-prm`) adds a HubSpot-style CRM layer on top of Monica:**
+> a deals pipeline (kanban + list views, stages, amounts, close dates),
+> deal associations with contacts and companies, and a Sanctum-token REST API
+> for deals, companies and contacts.
+>
+> - Deploy on Coolify: see [COOLIFY.md](COOLIFY.md)
+> - API: see [docs/api.md](docs/api.md)
+> - Embed in your website/app: see [docs/embedding.md](docs/embedding.md)
+
 > [!WARNING]
 > This branch is in development. It’s our beta version.
 >

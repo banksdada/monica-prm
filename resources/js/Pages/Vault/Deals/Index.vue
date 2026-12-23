@@ -1,0 +1,409 @@
+<template>
+  <layout :layout-data="layoutData" :inside-vault="true">
+    <main class="relative sm:mt-24">
+      <div class="mx-auto max-w-7xl px-2 py-2 sm:px-6 sm:py-6 lg:px-8">
+        <!-- title -->
+        <div
+          class="mb-5 flex flex-wrap items-center justify-between gap-2 border-b border-gray-200 pb-2 dark:border-gray-700">
+          <div class="flex items-center gap-2">
+            <Briefcase class="h-4 w-4 text-gray-600" />
+
+            {{ $t('Deals pipeline') }}
+          </div>
+
+          <div class="flex items-center gap-4">
+            <button
+              type="button"
+              class="text-sm text-gray-500 hover:text-gray-900 dark:hover:text-gray-100"
+              @click="toggleView">
+              <span class="flex items-center gap-1">
+                <LayoutList v-if="view === 'board'" class="h-4 w-4" />
+                <LayoutGrid v-else class="h-4 w-4" />
+                {{ view === 'board' ? $t('List view') : $t('Board view') }}
+              </span>
+            </button>
+
+            <pretty-button v-if="!createModalShown" :text="$t('Add a deal')" :icon="'plus'" @click="showCreateModal" />
+          </div>
+        </div>
+
+        <!-- totals -->
+        <div v-if="totals.length > 0" class="mb-5 flex flex-wrap gap-3">
+          <div
+            v-for="total in totals"
+            :key="total.currency"
+            class="rounded-lg border border-gray-200 bg-white px-4 py-2 text-sm dark:border-gray-700 dark:bg-gray-900">
+            <span class="font-semibold">{{ total.currency }}</span>
+            <span class="ms-2 text-gray-500">{{ $t('Open') }}:</span>
+            {{ formatAmount(total.open_amount) }}
+            <span class="text-gray-400">({{ total.open_count }})</span>
+            <span class="ms-3 text-gray-500">{{ $t('Won') }}:</span>
+            {{ formatAmount(total.won_amount) }}
+            <span class="text-gray-400">({{ total.won_count }})</span>
+          </div>
+        </div>
+
+        <!-- create deal -->
+        <form
+          v-if="createModalShown"
+          class="mb-6 rounded-lg border border-gray-200 bg-gray-50 dark:border-gray-700 dark:bg-gray-900"
+          @submit.prevent="submit()">
+          <div class="border-b border-gray-200 p-5 dark:border-gray-700">
+            <errors :errors="form.errors" />
+
+            <div class="grid gap-4 sm:grid-cols-2">
+              <text-input
+                ref="newDeal"
+                v-model="form.name"
+                :label="$t('Deal name')"
+                :type="'text'"
+                :input-class="'block w-full'"
+                :required="true"
+                :autocomplete="false"
+                :maxlength="255" />
+
+              <div class="flex gap-2">
+                <text-input
+                  v-model="form.amount"
+                  :label="$t('Amount')"
+                  :type="'number'"
+                  :input-class="'block w-full'"
+                  :min="0"
+                  :step="'0.01'" />
+
+                <div class="w-28">
+                  <label class="mb-2 block text-sm dark:text-gray-100">{{ $t('Currency') }}</label>
+                  <select
+                    v-model="form.currency"
+                    class="block w-full rounded-md border-gray-300 dark:border-gray-700 dark:bg-gray-800">
+                    <option v-for="currency in data.currencies" :key="currency" :value="currency">
+                      {{ currency }}
+                    </option>
+                  </select>
+                </div>
+              </div>
+
+              <div>
+                <label class="mb-2 block text-sm dark:text-gray-100">{{ $t('Stage') }}</label>
+                <select
+                  v-model="form.stage"
+                  class="block w-full rounded-md border-gray-300 dark:border-gray-700 dark:bg-gray-800">
+                  <option v-for="stage in data.stages" :key="stage.value" :value="stage.value">
+                    {{ stage.label }}
+                  </option>
+                </select>
+              </div>
+
+              <text-input
+                v-model="form.expected_close_date"
+                :label="$t('Expected close date')"
+                :type="'date'"
+                :input-class="'block w-full'" />
+
+              <div>
+                <label class="mb-2 block text-sm dark:text-gray-100">{{ $t('Contact') }}</label>
+                <select
+                  v-model="form.contact_id"
+                  class="block w-full rounded-md border-gray-300 dark:border-gray-700 dark:bg-gray-800">
+                  <option value="">{{ $t('No contact') }}</option>
+                  <option v-for="contact in data.contacts" :key="contact.id" :value="contact.id">
+                    {{ contact.name }}
+                  </option>
+                </select>
+              </div>
+
+              <div>
+                <label class="mb-2 block text-sm dark:text-gray-100">{{ $t('Company') }}</label>
+                <select
+                  v-model="form.company_id"
+                  class="block w-full rounded-md border-gray-300 dark:border-gray-700 dark:bg-gray-800">
+                  <option value="">{{ $t('No company') }}</option>
+                  <option v-for="company in data.companies" :key="company.id" :value="company.id">
+                    {{ company.name }}
+                  </option>
+                </select>
+              </div>
+            </div>
+
+            <text-area
+              v-model="form.description"
+              :label="$t('Description')"
+              :textarea-class="'block w-full'"
+              :maxlength="65535"
+              :class="'mt-4'" />
+          </div>
+
+          <div class="flex justify-between p-5">
+            <pretty-span :text="$t('Cancel')" :class="'me-3'" @click="createModalShown = false" />
+            <pretty-button :text="$t('Create deal')" :state="loadingState" :icon="'plus'" />
+          </div>
+        </form>
+
+        <!-- board view -->
+        <div v-if="view === 'board'" class="flex gap-3 overflow-x-auto pb-4">
+          <div
+            v-for="stage in data.stages"
+            :key="stage.value"
+            class="w-72 shrink-0 rounded-lg border p-2"
+            :class="stageStyle(stage.value).column"
+            @dragover.prevent
+            @drop="dropOn(stage.value)">
+            <header
+              class="mb-2 flex items-center justify-between px-1 text-sm font-semibold"
+              :class="stageStyle(stage.value).header">
+              <span class="flex items-center gap-2">
+                <span class="h-2 w-2 rounded-full" :class="stageStyle(stage.value).dot" />
+                {{ stage.label }}
+              </span>
+              <span class="text-xs text-gray-500">{{ dealsInStage(stage.value).length }}</span>
+            </header>
+
+            <div class="space-y-2">
+              <div
+                v-for="deal in dealsInStage(stage.value)"
+                :key="deal.id"
+                draggable="true"
+                class="cursor-grab rounded-lg border border-gray-200 bg-white p-3 shadow-xs active:cursor-grabbing dark:border-gray-700 dark:bg-gray-900"
+                @dragstart="dragging = deal">
+                <InertiaLink :href="deal.url.show" class="font-medium text-gray-900 hover:underline dark:text-gray-100">
+                  {{ deal.name }}
+                </InertiaLink>
+
+                <p v-if="deal.amount !== null" class="mt-1 text-sm text-gray-600 dark:text-gray-300">
+                  {{ deal.currency }} {{ deal.amount_formatted }}
+                </p>
+
+                <div class="mt-2 flex flex-wrap items-center gap-2 text-xs text-gray-500">
+                  <InertiaLink
+                    v-if="deal.contact"
+                    :href="deal.contact.url.show"
+                    class="flex items-center gap-1 hover:underline">
+                    <avatar :data="deal.contact.avatar" :class="'h-4 w-4 rounded-full'" />
+                    {{ deal.contact.name }}
+                  </InertiaLink>
+                  <span v-if="deal.company">🏭 {{ deal.company.name }}</span>
+                </div>
+
+                <p v-if="deal.expected_close_date" class="mt-1 text-xs text-gray-400">
+                  {{ $t('Close date') }}: {{ deal.expected_close_date.formatted }}
+                </p>
+              </div>
+
+              <p v-if="dealsInStage(stage.value).length === 0" class="px-1 py-3 text-center text-xs text-gray-400">
+                {{ $t('No deals') }}
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <!-- list view -->
+        <div v-else class="overflow-x-auto rounded-lg border border-gray-200 dark:border-gray-700">
+          <table class="min-w-full divide-y divide-gray-200 text-sm dark:divide-gray-700">
+            <thead class="bg-gray-50 dark:bg-gray-900">
+              <tr>
+                <th class="px-4 py-2 text-left font-medium">{{ $t('Deal') }}</th>
+                <th class="px-4 py-2 text-left font-medium">{{ $t('Stage') }}</th>
+                <th class="px-4 py-2 text-left font-medium">{{ $t('Amount') }}</th>
+                <th class="px-4 py-2 text-left font-medium">{{ $t('Contact') }}</th>
+                <th class="px-4 py-2 text-left font-medium">{{ $t('Company') }}</th>
+                <th class="px-4 py-2 text-left font-medium">{{ $t('Close date') }}</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-gray-200 bg-white dark:divide-gray-700 dark:bg-gray-800">
+              <tr v-for="deal in localDeals" :key="deal.id" class="hover:bg-slate-50 dark:hover:bg-slate-900">
+                <td class="px-4 py-2">
+                  <InertiaLink :href="deal.url.show" class="text-blue-500 hover:underline">{{ deal.name }}</InertiaLink>
+                </td>
+                <td class="px-4 py-2">
+                  <span class="rounded-full px-2 py-0.5 text-xs font-medium" :class="stageStyle(deal.stage).badge">
+                    {{ stageLabel(deal.stage) }}
+                  </span>
+                </td>
+                <td class="px-4 py-2">
+                  {{ deal.amount !== null ? `${deal.currency} ${deal.amount_formatted}` : '—' }}
+                </td>
+                <td class="px-4 py-2">{{ deal.contact?.name ?? '—' }}</td>
+                <td class="px-4 py-2">{{ deal.company?.name ?? '—' }}</td>
+                <td class="px-4 py-2">{{ deal.expected_close_date?.formatted ?? '—' }}</td>
+              </tr>
+              <tr v-if="localDeals.length === 0">
+                <td colspan="6" class="px-4 py-6 text-center text-gray-500">{{ $t('No deals yet.') }}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </main>
+  </layout>
+</template>
+
+<script>
+import { Link as InertiaLink } from '@inertiajs/vue3';
+import Layout from '@/Layouts/Layout.vue';
+import Avatar from '@/Shared/Avatar.vue';
+import Errors from '@/Shared/Form/Errors.vue';
+import PrettyButton from '@/Shared/Form/PrettyButton.vue';
+import PrettySpan from '@/Shared/Form/PrettySpan.vue';
+import TextArea from '@/Shared/Form/TextArea.vue';
+import TextInput from '@/Shared/Form/TextInput.vue';
+import { stageStyle } from '@/Shared/Deals/stageStyles';
+import { Briefcase, LayoutGrid, LayoutList } from 'lucide-vue-next';
+
+export default {
+  components: {
+    InertiaLink,
+    Layout,
+    Avatar,
+    Errors,
+    PrettyButton,
+    PrettySpan,
+    TextArea,
+    TextInput,
+    Briefcase,
+    LayoutGrid,
+    LayoutList,
+  },
+
+  props: {
+    layoutData: {
+      type: Object,
+      default: null,
+    },
+    data: {
+      type: Object,
+      default: null,
+    },
+  },
+
+  data() {
+    return {
+      view: 'board',
+      loadingState: '',
+      createModalShown: false,
+      dragging: null,
+      localDeals: [],
+      form: {
+        name: '',
+        description: '',
+        amount: '',
+        currency: 'USD',
+        stage: 'lead',
+        expected_close_date: '',
+        contact_id: '',
+        company_id: '',
+        errors: [],
+      },
+    };
+  },
+
+  computed: {
+    totals() {
+      const groups = {};
+
+      this.localDeals.forEach((deal) => {
+        const currency = deal.currency;
+        groups[currency] ??= { currency, open_amount: 0, open_count: 0, won_amount: 0, won_count: 0 };
+
+        if (deal.stage === 'won') {
+          groups[currency].won_amount += deal.amount ?? 0;
+          groups[currency].won_count += 1;
+        } else if (deal.stage !== 'lost') {
+          groups[currency].open_amount += deal.amount ?? 0;
+          groups[currency].open_count += 1;
+        }
+      });
+
+      return Object.values(groups);
+    },
+  },
+
+  mounted() {
+    this.localDeals = this.data.deals;
+    this.form.currency = this.data.currencies[0] ?? 'USD';
+  },
+
+  methods: {
+    stageStyle,
+
+    stageLabel(value) {
+      const stage = this.data.stages.find((s) => s.value === value);
+
+      return stage ? stage.label : value;
+    },
+
+    dealsInStage(stage) {
+      return this.localDeals.filter((deal) => deal.stage === stage);
+    },
+
+    formatAmount(amount) {
+      return amount.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    },
+
+    toggleView() {
+      this.view = this.view === 'board' ? 'list' : 'board';
+    },
+
+    showCreateModal() {
+      this.createModalShown = true;
+
+      this.$nextTick().then(() => {
+        this.$refs.newDeal?.focus();
+      });
+    },
+
+    dropOn(stage) {
+      if (!this.dragging || this.dragging.stage === stage) {
+        this.dragging = null;
+
+        return;
+      }
+
+      const deal = this.dragging;
+      this.dragging = null;
+
+      axios
+        .put(deal.url.stage, { stage })
+        .then((response) => {
+          const index = this.localDeals.findIndex((x) => x.id === deal.id);
+          this.localDeals.splice(index, 1, response.data.data);
+        })
+        .catch((error) => {
+          this.flash(this.$t('The deal could not be moved.'), 'error');
+          this.form.errors = error.response?.data ?? [];
+        });
+    },
+
+    submit() {
+      this.loadingState = 'loading';
+
+      axios
+        .post(this.data.url.store, {
+          name: this.form.name,
+          description: this.form.description || null,
+          amount: this.form.amount || null,
+          currency: this.form.currency,
+          stage: this.form.stage,
+          expected_close_date: this.form.expected_close_date || null,
+          contact_id: this.form.contact_id || null,
+          company_id: this.form.company_id || null,
+        })
+        .then((response) => {
+          this.flash(this.$t('The deal has been created'), 'success');
+          this.localDeals.unshift(response.data.data);
+          this.loadingState = null;
+          this.createModalShown = false;
+          this.form.name = '';
+          this.form.description = '';
+          this.form.amount = '';
+          this.form.expected_close_date = '';
+          this.form.contact_id = '';
+          this.form.company_id = '';
+        })
+        .catch((error) => {
+          this.loadingState = null;
+          this.form.errors = error.response.data;
+        });
+    },
+  },
+};
+</script>

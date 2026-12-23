@@ -239,6 +239,11 @@ const toggleStyle = () => {
                   selected: $page.component.startsWith('Vault/Companies'),
                 }
               : null,
+            {
+              url: layoutData.vault.url.deals,
+              title: $t('Deals'),
+              selected: $page.component.startsWith('Vault/Deals'),
+            },
             layoutData.vault.visibility.show_tasks_tab
               ? {
                   url: layoutData.vault.url.tasks,

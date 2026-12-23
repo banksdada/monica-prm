@@ -36,6 +36,7 @@ return Application::configure(basePath: dirname(__DIR__))
             \CodeZero\Localizer\Middleware\SetLocale::class,
             \Illuminate\Routing\Middleware\SubstituteBindings::class,
             \App\Http\Middleware\HandleInertiaRequests::class,
+            \App\Http\Middleware\SetEmbedHeaders::class,
             \Illuminate\Http\Middleware\AddLinkHeadersForPreloadedAssets::class,
         ]);
         $middleware->api(prepend: [

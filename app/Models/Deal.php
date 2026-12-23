@@ -1,0 +1,144 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+
+class Deal extends Model
+{
+    use HasFactory;
+
+    protected $table = 'deals';
+
+    /**
+     * Possible deal stages, ordered as they appear in a pipeline.
+     */
+    public const STAGE_LEAD = 'lead';
+
+    public const STAGE_QUALIFIED = 'qualified';
+
+    public const STAGE_PROPOSAL = 'proposal';
+
+    public const STAGE_NEGOTIATION = 'negotiation';
+
+    public const STAGE_WON = 'won';
+
+    public const STAGE_LOST = 'lost';
+
+    /**
+     * The stages that mean the deal is still being worked on.
+     */
+    public const OPEN_STAGES = [
+        self::STAGE_LEAD,
+        self::STAGE_QUALIFIED,
+        self::STAGE_PROPOSAL,
+        self::STAGE_NEGOTIATION,
+    ];
+
+    /**
+     * The stages that mean the deal is closed.
+     */
+    public const CLOSED_STAGES = [
+        self::STAGE_WON,
+        self::STAGE_LOST,
+    ];
+
+    /**
+     * The attributes that are mass assignable.
+     *
+     * @var list<string>
+     */
+    protected $fillable = [
+        'vault_id',
+        'author_id',
+        'contact_id',
+        'company_id',
+        'name',
+        'description',
+        'stage',
+        'amount',
+        'currency',
+        'expected_close_date',
+        'closed_at',
+        'position',
+    ];
+
+    /**
+     * The attributes that should be cast to native types.
+     *
+     * @var array<string, string>
+     */
+    protected $casts = [
+        'amount' => 'decimal:2',
+        'expected_close_date' => 'date',
+        'closed_at' => 'datetime',
+        'position' => 'integer',
+    ];
+
+    /**
+     * All the stages, in pipeline order.
+     *
+     * @return list<string>
+     */
+    public static function stages(): array
+    {
+        return [
+            self::STAGE_LEAD,
+            self::STAGE_QUALIFIED,
+            self::STAGE_PROPOSAL,
+            self::STAGE_NEGOTIATION,
+            self::STAGE_WON,
+            self::STAGE_LOST,
+        ];
+    }
+
+    /**
+     * Whether the given stage is a closed stage.
+     */
+    public static function isClosedStage(string $stage): bool
+    {
+        return in_array($stage, self::CLOSED_STAGES, true);
+    }
+
+    /**
+     * Get the vault associated with the deal.
+     *
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo<\App\Models\Vault, $this>
+     */
+    public function vault(): BelongsTo
+    {
+        return $this->belongsTo(Vault::class);
+    }
+
+    /**
+     * Get the author associated with the deal.
+     *
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo<\App\Models\User, $this>
+     */
+    public function author(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'author_id');
+    }
+
+    /**
+     * Get the contact associated with the deal.
+     *
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo<\App\Models\Contact, $this>
+     */
+    public function contact(): BelongsTo
+    {
+        return $this->belongsTo(Contact::class);
+    }
+
+    /**
+     * Get the company associated with the deal.
+     *
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo<\App\Models\Company, $this>
+     */
+    public function company(): BelongsTo
+    {
+        return $this->belongsTo(Company::class);
+    }
+}

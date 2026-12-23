@@ -1,0 +1,267 @@
+<template>
+  <layout :layout-data="layoutData" :inside-vault="true">
+    <main class="relative sm:mt-24">
+      <div class="mx-auto max-w-3xl px-2 py-2 sm:px-6 sm:py-6 lg:px-8">
+        <!-- breadcrumb -->
+        <div class="mb-5 flex items-center justify-between border-b border-gray-200 pb-2 dark:border-gray-700">
+          <InertiaLink
+            :href="data.url.index"
+            class="flex items-center gap-1 text-sm text-gray-500 hover:text-gray-900 dark:hover:text-gray-100">
+            <ChevronLeft class="h-4 w-4" />
+            {{ $t('Deals') }}
+          </InertiaLink>
+
+          <span class="rounded-full px-2 py-0.5 text-xs font-medium" :class="stageStyle(localDeal.stage).badge">
+            {{ stageLabel(localDeal.stage) }}
+          </span>
+        </div>
+
+        <!-- header -->
+        <h1 class="mb-1 text-2xl font-bold text-gray-900 dark:text-gray-100">{{ localDeal.name }}</h1>
+
+        <p v-if="localDeal.amount !== null" class="mb-3 text-lg text-gray-600 dark:text-gray-300">
+          {{ localDeal.currency }} {{ localDeal.amount_formatted }}
+        </p>
+
+        <p v-if="localDeal.description" class="mb-4 whitespace-pre-line text-gray-700 dark:text-gray-300">
+          {{ localDeal.description }}
+        </p>
+
+        <!-- associations -->
+        <div class="mb-6 flex flex-wrap items-center gap-4 text-sm">
+          <InertiaLink
+            v-if="localDeal.contact"
+            :href="localDeal.contact.url.show"
+            class="flex items-center gap-2 text-blue-500 hover:underline">
+            <avatar :data="localDeal.contact.avatar" :class="'h-6 w-6 rounded-full'" />
+            {{ localDeal.contact.name }}
+          </InertiaLink>
+
+          <InertiaLink
+            v-if="localDeal.company"
+            :href="localDeal.company.url.show"
+            class="text-blue-500 hover:underline">
+            🏭 {{ localDeal.company.name }}
+          </InertiaLink>
+
+          <span v-if="localDeal.expected_close_date" class="text-gray-500">
+            {{ $t('Expected close date') }}: {{ localDeal.expected_close_date.formatted }}
+          </span>
+
+          <span class="text-gray-400">{{ $t('Created') }}: {{ localDeal.created_at }}</span>
+
+          <span v-if="localDeal.closed_at" class="text-gray-400">{{ $t('Closed') }}: {{ localDeal.closed_at }}</span>
+        </div>
+
+        <!-- edit form -->
+        <form
+          class="rounded-lg border border-gray-200 bg-white dark:border-gray-700 dark:bg-gray-900"
+          @submit.prevent="update()">
+          <div class="border-b border-gray-200 p-5 dark:border-gray-700">
+            <errors :errors="form.errors" />
+
+            <div class="grid gap-4 sm:grid-cols-2">
+              <text-input
+                v-model="form.name"
+                :label="$t('Deal name')"
+                :type="'text'"
+                :input-class="'block w-full'"
+                :required="true"
+                :autocomplete="false"
+                :maxlength="255" />
+
+              <div class="flex gap-2">
+                <text-input
+                  v-model="form.amount"
+                  :label="$t('Amount')"
+                  :type="'number'"
+                  :input-class="'block w-full'"
+                  :min="0"
+                  :step="'0.01'" />
+
+                <div class="w-28">
+                  <label class="mb-2 block text-sm dark:text-gray-100">{{ $t('Currency') }}</label>
+                  <select
+                    v-model="form.currency"
+                    class="block w-full rounded-md border-gray-300 dark:border-gray-700 dark:bg-gray-800">
+                    <option v-for="currency in data.currencies" :key="currency" :value="currency">
+                      {{ currency }}
+                    </option>
+                  </select>
+                </div>
+              </div>
+
+              <div>
+                <label class="mb-2 block text-sm dark:text-gray-100">{{ $t('Stage') }}</label>
+                <select
+                  v-model="form.stage"
+                  class="block w-full rounded-md border-gray-300 dark:border-gray-700 dark:bg-gray-800">
+                  <option v-for="stage in data.stages" :key="stage.value" :value="stage.value">
+                    {{ stage.label }}
+                  </option>
+                </select>
+              </div>
+
+              <text-input
+                v-model="form.expected_close_date"
+                :label="$t('Expected close date')"
+                :type="'date'"
+                :input-class="'block w-full'" />
+
+              <div>
+                <label class="mb-2 block text-sm dark:text-gray-100">{{ $t('Contact') }}</label>
+                <select
+                  v-model="form.contact_id"
+                  class="block w-full rounded-md border-gray-300 dark:border-gray-700 dark:bg-gray-800">
+                  <option value="">{{ $t('No contact') }}</option>
+                  <option v-for="contact in data.contacts" :key="contact.id" :value="contact.id">
+                    {{ contact.name }}
+                  </option>
+                </select>
+              </div>
+
+              <div>
+                <label class="mb-2 block text-sm dark:text-gray-100">{{ $t('Company') }}</label>
+                <select
+                  v-model="form.company_id"
+                  class="block w-full rounded-md border-gray-300 dark:border-gray-700 dark:bg-gray-800">
+                  <option value="">{{ $t('No company') }}</option>
+                  <option v-for="company in data.companies" :key="company.id" :value="company.id">
+                    {{ company.name }}
+                  </option>
+                </select>
+              </div>
+            </div>
+
+            <text-area
+              v-model="form.description"
+              :label="$t('Description')"
+              :textarea-class="'block w-full'"
+              :maxlength="65535"
+              :class="'mt-4'" />
+          </div>
+
+          <div class="flex items-center justify-between p-5">
+            <span
+              class="cursor-pointer text-sm text-red-500 hover:text-red-900 dark:hover:text-red-100"
+              @click="destroy()">
+              {{ $t('Delete the deal') }}
+            </span>
+
+            <pretty-button :text="$t('Save')" :state="loadingState" :icon="'check'" />
+          </div>
+        </form>
+      </div>
+    </main>
+  </layout>
+</template>
+
+<script>
+import { Link as InertiaLink } from '@inertiajs/vue3';
+import Layout from '@/Layouts/Layout.vue';
+import Avatar from '@/Shared/Avatar.vue';
+import Errors from '@/Shared/Form/Errors.vue';
+import PrettyButton from '@/Shared/Form/PrettyButton.vue';
+import TextArea from '@/Shared/Form/TextArea.vue';
+import TextInput from '@/Shared/Form/TextInput.vue';
+import { stageStyle } from '@/Shared/Deals/stageStyles';
+import { ChevronLeft } from 'lucide-vue-next';
+
+export default {
+  components: {
+    InertiaLink,
+    Layout,
+    Avatar,
+    Errors,
+    PrettyButton,
+    TextArea,
+    TextInput,
+    ChevronLeft,
+  },
+
+  props: {
+    layoutData: {
+      type: Object,
+      default: null,
+    },
+    data: {
+      type: Object,
+      default: null,
+    },
+  },
+
+  data() {
+    return {
+      loadingState: '',
+      localDeal: null,
+      form: {
+        name: '',
+        description: '',
+        amount: '',
+        currency: 'USD',
+        stage: 'lead',
+        expected_close_date: '',
+        contact_id: '',
+        company_id: '',
+        errors: [],
+      },
+    };
+  },
+
+  mounted() {
+    this.localDeal = this.data.deal;
+
+    this.form.name = this.localDeal.name;
+    this.form.description = this.localDeal.description ?? '';
+    this.form.amount = this.localDeal.amount ?? '';
+    this.form.currency = this.localDeal.currency;
+    this.form.stage = this.localDeal.stage;
+    this.form.expected_close_date = this.localDeal.expected_close_date?.raw ?? '';
+    this.form.contact_id = this.localDeal.contact?.id ?? '';
+    this.form.company_id = this.localDeal.company?.id ?? '';
+  },
+
+  methods: {
+    stageStyle,
+
+    stageLabel(value) {
+      const stage = this.data.stages.find((s) => s.value === value);
+
+      return stage ? stage.label : value;
+    },
+
+    update() {
+      this.loadingState = 'loading';
+
+      axios
+        .put(this.localDeal.url.update, {
+          name: this.form.name,
+          description: this.form.description || null,
+          amount: this.form.amount || null,
+          currency: this.form.currency,
+          stage: this.form.stage,
+          expected_close_date: this.form.expected_close_date || null,
+          contact_id: this.form.contact_id || null,
+          company_id: this.form.company_id || null,
+        })
+        .then((response) => {
+          this.flash(this.$t('The deal has been updated'), 'success');
+          this.localDeal = response.data.data;
+          this.loadingState = null;
+        })
+        .catch((error) => {
+          this.loadingState = null;
+          this.form.errors = error.response.data;
+        });
+    },
+
+    destroy() {
+      if (confirm(this.$t('Are you sure? This action cannot be undone.'))) {
+        axios.delete(this.localDeal.url.destroy).then(() => {
+          window.location.href = this.data.url.index;
+        });
+      }
+    },
+  },
+};
+</script>

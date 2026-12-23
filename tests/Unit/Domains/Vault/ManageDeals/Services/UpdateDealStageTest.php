@@ -1,0 +1,89 @@
+<?php
+
+namespace Tests\Unit\Domains\Vault\ManageDeals\Services;
+
+use App\Domains\Vault\ManageDeals\Services\UpdateDealStage;
+use App\Exceptions\NotEnoughPermissionException;
+use App\Models\Deal;
+use App\Models\Vault;
+use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Tests\TestCase;
+
+class UpdateDealStageTest extends TestCase
+{
+    use DatabaseTransactions;
+
+    /** @test */
+    public function it_moves_a_deal_to_another_stage(): void
+    {
+        $user = $this->createUser();
+        $vault = $this->setPermissionInVault($user, Vault::PERMISSION_EDIT, $this->createVault($user->account));
+
+        $deal = Deal::create([
+            'vault_id' => $vault->id,
+            'name' => 'A deal',
+            'stage' => Deal::STAGE_LEAD,
+            'currency' => 'USD',
+        ]);
+
+        $updated = (new UpdateDealStage)->execute([
+            'account_id' => $user->account_id,
+            'author_id' => $user->id,
+            'vault_id' => $vault->id,
+            'deal_id' => $deal->id,
+            'stage' => Deal::STAGE_WON,
+        ]);
+
+        $this->assertEquals(Deal::STAGE_WON, $updated->stage);
+        $this->assertNotNull($updated->closed_at);
+    }
+
+    /** @test */
+    public function it_reopens_a_deal_when_moved_back_to_an_open_stage(): void
+    {
+        $user = $this->createUser();
+        $vault = $this->setPermissionInVault($user, Vault::PERMISSION_EDIT, $this->createVault($user->account));
+
+        $deal = Deal::create([
+            'vault_id' => $vault->id,
+            'name' => 'A deal',
+            'stage' => Deal::STAGE_LOST,
+            'currency' => 'USD',
+            'closed_at' => now(),
+        ]);
+
+        $updated = (new UpdateDealStage)->execute([
+            'account_id' => $user->account_id,
+            'author_id' => $user->id,
+            'vault_id' => $vault->id,
+            'deal_id' => $deal->id,
+            'stage' => Deal::STAGE_NEGOTIATION,
+        ]);
+
+        $this->assertEquals(Deal::STAGE_NEGOTIATION, $updated->stage);
+        $this->assertNull($updated->closed_at);
+    }
+
+    /** @test */
+    public function it_fails_if_the_user_cant_edit_the_vault(): void
+    {
+        $this->expectException(NotEnoughPermissionException::class);
+
+        $user = $this->createUser();
+        $vault = $this->setPermissionInVault($user, Vault::PERMISSION_VIEW, $this->createVault($user->account));
+        $deal = Deal::create([
+            'vault_id' => $vault->id,
+            'name' => 'A deal',
+            'stage' => Deal::STAGE_LEAD,
+            'currency' => 'USD',
+        ]);
+
+        (new UpdateDealStage)->execute([
+            'account_id' => $user->account_id,
+            'author_id' => $user->id,
+            'vault_id' => $vault->id,
+            'deal_id' => $deal->id,
+            'stage' => Deal::STAGE_WON,
+        ]);
+    }
+}

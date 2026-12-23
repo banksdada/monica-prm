@@ -1,0 +1,236 @@
+<?php
+
+namespace App\Domains\Vault\ManageDeals\Web\ViewHelpers;
+
+use App\Helpers\DateHelper;
+use App\Models\Company;
+use App\Models\Contact;
+use App\Models\Deal;
+use App\Models\User;
+use App\Models\Vault;
+
+class DealIndexViewHelper
+{
+    /**
+     * Get all the data needed to display the deals pipeline.
+     */
+    public static function data(Vault $vault, User $user): array
+    {
+        $deals = Deal::where('vault_id', $vault->id)
+            ->with(['contact', 'company'])
+            ->orderBy('position')
+            ->orderBy('id')
+            ->get();
+
+        return [
+            'stages' => self::stages(),
+            'deals' => $deals->map(fn (Deal $deal) => self::dto($deal, $user))->values(),
+            'contacts' => self::contacts($vault),
+            'companies' => self::companies($vault),
+            'currencies' => self::currencies($vault),
+            'url' => [
+                'store' => route('vault.deals.store', [
+                    'vault' => $vault->id,
+                ]),
+            ],
+        ];
+    }
+
+    /**
+     * The stages of the pipeline, in order, with their display information.
+     */
+    public static function stages(): array
+    {
+        return [
+            [
+                'value' => Deal::STAGE_LEAD,
+                'label' => 'Lead',
+                'probability' => 10,
+                'bg_color' => 'bg-sky-50 dark:bg-sky-950/40',
+                'text_color' => 'text-sky-700 dark:text-sky-300',
+                'border_color' => 'border-sky-200 dark:border-sky-900',
+                'dot_color' => 'bg-sky-500',
+            ],
+            [
+                'value' => Deal::STAGE_QUALIFIED,
+                'label' => 'Qualified',
+                'probability' => 25,
+                'bg_color' => 'bg-indigo-50 dark:bg-indigo-950/40',
+                'text_color' => 'text-indigo-700 dark:text-indigo-300',
+                'border_color' => 'border-indigo-200 dark:border-indigo-900',
+                'dot_color' => 'bg-indigo-500',
+            ],
+            [
+                'value' => Deal::STAGE_PROPOSAL,
+                'label' => 'Proposal',
+                'probability' => 50,
+                'bg_color' => 'bg-amber-50 dark:bg-amber-950/40',
+                'text_color' => 'text-amber-700 dark:text-amber-300',
+                'border_color' => 'border-amber-200 dark:border-amber-900',
+                'dot_color' => 'bg-amber-500',
+            ],
+            [
+                'value' => Deal::STAGE_NEGOTIATION,
+                'label' => 'Negotiation',
+                'probability' => 75,
+                'bg_color' => 'bg-orange-50 dark:bg-orange-950/40',
+                'text_color' => 'text-orange-700 dark:text-orange-300',
+                'border_color' => 'border-orange-200 dark:border-orange-900',
+                'dot_color' => 'bg-orange-500',
+            ],
+            [
+                'value' => Deal::STAGE_WON,
+                'label' => 'Won',
+                'probability' => 100,
+                'bg_color' => 'bg-emerald-50 dark:bg-emerald-950/40',
+                'text_color' => 'text-emerald-700 dark:text-emerald-300',
+                'border_color' => 'border-emerald-200 dark:border-emerald-900',
+                'dot_color' => 'bg-emerald-500',
+            ],
+            [
+                'value' => Deal::STAGE_LOST,
+                'label' => 'Lost',
+                'probability' => 0,
+                'bg_color' => 'bg-rose-50 dark:bg-rose-950/40',
+                'text_color' => 'text-rose-700 dark:text-rose-300',
+                'border_color' => 'border-rose-200 dark:border-rose-900',
+                'dot_color' => 'bg-rose-500',
+            ],
+        ];
+    }
+
+    /**
+     * Get the data needed to display the deal detail page.
+     */
+    public static function show(Vault $vault, Deal $deal, User $user): array
+    {
+        return [
+            'deal' => self::dto($deal, $user, withUrls: true),
+            'stages' => self::stages(),
+            'contacts' => self::contacts($vault),
+            'companies' => self::companies($vault),
+            'currencies' => self::currencies($vault),
+            'url' => [
+                'index' => route('vault.deals.index', [
+                    'vault' => $vault->id,
+                ]),
+            ],
+        ];
+    }
+
+    /**
+     * Represent a deal in the frontend.
+     */
+    public static function dto(Deal $deal, User $user, bool $withUrls = true): array
+    {
+        $urls = [];
+
+        if ($withUrls) {
+            $urls = [
+                'show' => route('vault.deals.show', [
+                    'vault' => $deal->vault_id,
+                    'deal' => $deal->id,
+                ]),
+                'update' => route('vault.deals.update', [
+                    'vault' => $deal->vault_id,
+                    'deal' => $deal->id,
+                ]),
+                'destroy' => route('vault.deals.destroy', [
+                    'vault' => $deal->vault_id,
+                    'deal' => $deal->id,
+                ]),
+                'stage' => route('vault.deals.stage.update', [
+                    'vault' => $deal->vault_id,
+                    'deal' => $deal->id,
+                ]),
+            ];
+        }
+
+        return [
+            'id' => $deal->id,
+            'name' => $deal->name,
+            'description' => $deal->description,
+            'stage' => $deal->stage,
+            'amount' => $deal->amount !== null ? (float) $deal->amount : null,
+            'amount_formatted' => $deal->amount !== null ? number_format((float) $deal->amount, 2, '.', ',') : null,
+            'currency' => $deal->currency,
+            'expected_close_date' => $deal->expected_close_date !== null ? [
+                'raw' => $deal->expected_close_date->format('Y-m-d'),
+                'formatted' => DateHelper::format($deal->expected_close_date, $user),
+            ] : null,
+            'closed_at' => $deal->closed_at !== null ? DateHelper::format($deal->closed_at, $user) : null,
+            'created_at' => DateHelper::format($deal->created_at, $user),
+            'contact' => $deal->contact !== null ? [
+                'id' => $deal->contact->id,
+                'name' => $deal->contact->name,
+                'avatar' => $deal->contact->avatar,
+                'url' => [
+                    'show' => route('contact.show', [
+                        'vault' => $deal->contact->vault_id,
+                        'contact' => $deal->contact->id,
+                    ]),
+                ],
+            ] : null,
+            'company' => $deal->company !== null ? [
+                'id' => $deal->company->id,
+                'name' => $deal->company->name,
+                'url' => [
+                    'show' => route('vault.companies.show', [
+                        'vault' => $deal->company->vault_id,
+                        'company' => $deal->company->id,
+                    ]),
+                ],
+            ] : null,
+            'url' => $urls,
+        ];
+    }
+
+    /**
+     * The contacts of the vault, to associate with a deal.
+     */
+    public static function contacts(Vault $vault): array
+    {
+        return $vault->contacts()
+            ->get()
+            ->sortByCollator('name')
+            ->map(fn (Contact $contact) => [
+                'id' => $contact->id,
+                'name' => $contact->name,
+            ])
+            ->values()
+            ->all();
+    }
+
+    /**
+     * The companies of the vault, to associate with a deal.
+     */
+    public static function companies(Vault $vault): array
+    {
+        return $vault->companies()
+            ->get()
+            ->sortByCollator('name')
+            ->map(fn (Company $company) => [
+                'id' => $company->id,
+                'name' => $company->name,
+            ])
+            ->values()
+            ->all();
+    }
+
+    /**
+     * The currencies enabled on the account.
+     *
+     * @return list<string>
+     */
+    public static function currencies(Vault $vault): array
+    {
+        $currencies = $vault->account
+            ->currencies()
+            ->wherePivot('active', true)
+            ->orderBy('code')
+            ->pluck('code')
+            ->all();
+
+        return $currencies === [] ? ['USD'] : $currencies;
+    }
+}
