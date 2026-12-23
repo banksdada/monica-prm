@@ -15,6 +15,13 @@
             <button
               type="button"
               class="text-sm text-gray-500 hover:text-gray-900 dark:hover:text-gray-100"
+              @click="fieldsPanelShown = !fieldsPanelShown">
+              {{ $t('Fields') }}
+            </button>
+
+            <button
+              type="button"
+              class="text-sm text-gray-500 hover:text-gray-900 dark:hover:text-gray-100"
               @click="toggleView">
               <span class="flex items-center gap-1">
                 <LayoutList v-if="view === 'board'" class="h-4 w-4" />
@@ -145,6 +152,55 @@
           </div>
         </div>
 
+        <!-- custom fields manager -->
+        <div
+          v-if="fieldsPanelShown"
+          class="mb-5 rounded-lg border border-gray-200 bg-white p-3 dark:border-gray-700 dark:bg-gray-900">
+          <h3 class="mb-2 text-sm font-semibold">{{ $t('Custom fields') }}</h3>
+
+          <ul v-if="localFields.length > 0" class="mb-3">
+            <li
+              v-for="field in localFields"
+              :key="field.id"
+              class="flex items-center justify-between border-b border-gray-100 py-1 text-sm last:border-b-0 dark:border-gray-800">
+              <span
+                >{{ field.name }} <span class="text-xs text-gray-400">({{ field.type }})</span></span
+              >
+              <button type="button" class="text-gray-400 hover:text-red-500" @click="destroyField(field)">×</button>
+            </li>
+          </ul>
+
+          <form class="flex flex-wrap items-center gap-2" @submit.prevent="addField()">
+            <input
+              v-model="fieldForm.name"
+              :placeholder="$t('Field name')"
+              class="w-48 rounded-md border-gray-300 text-sm dark:border-gray-700 dark:bg-gray-800"
+              required />
+
+            <select
+              v-model="fieldForm.type"
+              class="rounded-md border-gray-300 text-sm dark:border-gray-700 dark:bg-gray-800">
+              <option value="text">{{ $t('Text') }}</option>
+              <option value="textarea">{{ $t('Long text') }}</option>
+              <option value="number">{{ $t('Number') }}</option>
+              <option value="date">{{ $t('Date') }}</option>
+              <option value="select">{{ $t('Select') }}</option>
+            </select>
+
+            <input
+              v-if="fieldForm.type === 'select'"
+              v-model="fieldForm.options"
+              :placeholder="$t('Options, comma separated')"
+              class="w-56 rounded-md border-gray-300 text-sm dark:border-gray-700 dark:bg-gray-800" />
+
+            <button
+              type="submit"
+              class="rounded-md bg-gray-800 px-3 py-1 text-sm text-white dark:bg-gray-200 dark:text-gray-900">
+              {{ $t('Add field') }}
+            </button>
+          </form>
+        </div>
+
         <!-- create deal -->
         <form
           v-if="createModalShown"
@@ -233,6 +289,30 @@
                   class="block w-full rounded-md border-gray-300 dark:border-gray-700 dark:bg-gray-800">
                   <option v-for="owner in data.owners" :key="owner.id" :value="owner.id">{{ owner.name }}</option>
                 </select>
+              </div>
+
+              <div v-for="field in localFields" :key="field.id">
+                <label class="mb-2 block text-sm dark:text-gray-100">{{ field.name }}</label>
+
+                <select
+                  v-if="field.type === 'select'"
+                  v-model="form.custom_fields[field.id]"
+                  class="block w-full rounded-md border-gray-300 dark:border-gray-700 dark:bg-gray-800">
+                  <option value=""></option>
+                  <option v-for="option in field.options" :key="option" :value="option">{{ option }}</option>
+                </select>
+
+                <textarea
+                  v-else-if="field.type === 'textarea'"
+                  v-model="form.custom_fields[field.id]"
+                  rows="2"
+                  class="block w-full rounded-md border-gray-300 dark:border-gray-700 dark:bg-gray-800" />
+
+                <input
+                  v-else
+                  v-model="form.custom_fields[field.id]"
+                  :type="fieldInputType(field.type)"
+                  class="block w-full rounded-md border-gray-300 dark:border-gray-700 dark:bg-gray-800" />
               </div>
             </div>
 
@@ -406,6 +486,14 @@ export default {
       saveViewShown: false,
       viewName: '',
       localSavedViews: [],
+      fieldsPanelShown: false,
+      localFields: [],
+      fieldForm: {
+        name: '',
+        type: 'text',
+        options: '',
+        errors: [],
+      },
       filters: {
         search: '',
         stage: '',
@@ -426,6 +514,7 @@ export default {
         contact_id: '',
         company_id: '',
         owner_id: '',
+        custom_fields: {},
         errors: [],
       },
     };
@@ -553,6 +642,10 @@ export default {
   mounted() {
     this.localDeals = this.data.deals;
     this.localSavedViews = this.data.saved_views;
+    this.localFields = this.data.custom_fields;
+    this.localFields.forEach((field) => {
+      this.form.custom_fields[field.id] = '';
+    });
     this.form.currency = this.data.currencies[0] ?? 'USD';
     this.form.owner_id = this.layoutData?.user?.id ?? '';
   },
@@ -572,6 +665,47 @@ export default {
 
     formatAmount(amount) {
       return amount.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    },
+
+    fieldInputType(type) {
+      if (type === 'number') {
+        return 'number';
+      }
+
+      if (type === 'date') {
+        return 'date';
+      }
+
+      return 'text';
+    },
+
+    addField() {
+      const options =
+        this.fieldForm.type === 'select'
+          ? this.fieldForm.options
+              .split(',')
+              .map((option) => option.trim())
+              .filter((option) => option !== '')
+          : null;
+
+      axios
+        .post(this.data.url.field_store, { name: this.fieldForm.name, type: this.fieldForm.type, options })
+        .then((response) => {
+          this.localFields.push(response.data.data);
+          this.form.custom_fields[response.data.data.id] = '';
+          this.fieldForm.name = '';
+          this.fieldForm.options = '';
+        })
+        .catch((error) => {
+          this.fieldForm.errors = error.response.data;
+        });
+    },
+
+    destroyField(field) {
+      axios.delete(field.url.destroy).then(() => {
+        this.localFields = this.localFields.filter((f) => f.id !== field.id);
+        delete this.form.custom_fields[field.id];
+      });
     },
 
     toggleView() {
@@ -660,6 +794,7 @@ export default {
           contact_id: this.form.contact_id || null,
           company_id: this.form.company_id || null,
           owner_id: this.form.owner_id || null,
+          custom_fields: this.form.custom_fields,
         })
         .then((response) => {
           this.flash(this.$t('The deal has been created'), 'success');

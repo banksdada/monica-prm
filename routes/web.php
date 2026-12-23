@@ -98,6 +98,7 @@ use App\Domains\Settings\ManageUsers\Web\Controllers\UserController;
 use App\Domains\Vault\ManageCalendar\Web\Controllers\VaultCalendarController;
 use App\Domains\Vault\ManageCompanies\Web\Controllers\VaultCompanyController;
 use App\Domains\Vault\ManageDeals\Web\Controllers\DealController;
+use App\Domains\Vault\ManageDeals\Web\Controllers\DealFieldController;
 use App\Domains\Vault\ManageDeals\Web\Controllers\DealSavedViewController;
 use App\Domains\Vault\ManageDeals\Web\Controllers\DealTaskController;
 use App\Domains\Vault\ManageFiles\Web\Controllers\VaultFileController;
@@ -488,6 +489,10 @@ Route::middleware([
             Route::prefix('deals')->name('vault.deals.')->group(function () {
                 Route::post('savedViews', [DealSavedViewController::class, 'store'])->name('saved_view.store');
                 Route::delete('savedViews/{savedView}', [DealSavedViewController::class, 'destroy'])->name('saved_view.destroy');
+
+                Route::post('fields', [DealFieldController::class, 'store'])->name('field.store');
+                Route::put('fields/{field}', [DealFieldController::class, 'update'])->name('field.update');
+                Route::delete('fields/{field}', [DealFieldController::class, 'destroy'])->name('field.destroy');
 
                 Route::get('', [DealController::class, 'index'])->name('index');
                 Route::post('', [DealController::class, 'store'])->name('store');

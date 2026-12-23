@@ -148,6 +148,30 @@
                   <option v-for="owner in data.owners" :key="owner.id" :value="owner.id">{{ owner.name }}</option>
                 </select>
               </div>
+
+              <div v-for="field in data.custom_fields" :key="field.id">
+                <label class="mb-2 block text-sm dark:text-gray-100">{{ field.name }}</label>
+
+                <select
+                  v-if="field.type === 'select'"
+                  v-model="form.custom_fields[field.id]"
+                  class="block w-full rounded-md border-gray-300 dark:border-gray-700 dark:bg-gray-800">
+                  <option value=""></option>
+                  <option v-for="option in field.options" :key="option" :value="option">{{ option }}</option>
+                </select>
+
+                <textarea
+                  v-else-if="field.type === 'textarea'"
+                  v-model="form.custom_fields[field.id]"
+                  rows="2"
+                  class="block w-full rounded-md border-gray-300 dark:border-gray-700 dark:bg-gray-800" />
+
+                <input
+                  v-else
+                  v-model="form.custom_fields[field.id]"
+                  :type="fieldInputType(field.type)"
+                  class="block w-full rounded-md border-gray-300 dark:border-gray-700 dark:bg-gray-800" />
+              </div>
             </div>
 
             <text-area
@@ -368,6 +392,7 @@ export default {
         contact_id: '',
         company_id: '',
         owner_id: '',
+        custom_fields: {},
         errors: [],
       },
     };
@@ -387,6 +412,10 @@ export default {
     this.form.contact_id = this.localDeal.contact?.id ?? '';
     this.form.company_id = this.localDeal.company?.id ?? '';
     this.form.owner_id = this.localDeal.owner?.id ?? this.layoutData?.user?.id ?? '';
+    this.form.custom_fields = { ...(this.localDeal.custom_fields ?? {}) };
+    this.data.custom_fields.forEach((field) => {
+      this.form.custom_fields[field.id] ??= '';
+    });
   },
 
   methods: {
@@ -396,6 +425,18 @@ export default {
       const stage = this.data.stages.find((s) => s.value === value);
 
       return stage ? stage.label : value;
+    },
+
+    fieldInputType(type) {
+      if (type === 'number') {
+        return 'number';
+      }
+
+      if (type === 'date') {
+        return 'date';
+      }
+
+      return 'text';
     },
 
     update() {
@@ -412,6 +453,7 @@ export default {
           contact_id: this.form.contact_id || null,
           company_id: this.form.company_id || null,
           owner_id: this.form.owner_id || null,
+          custom_fields: this.form.custom_fields,
         })
         .then((response) => {
           this.flash(this.$t('The deal has been updated'), 'success');

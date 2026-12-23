@@ -63,6 +63,11 @@ Deal responses include `probability` (percent), `weighted_amount`
 (`amount × probability`), `is_rotting` (open deal with no activity for
 `DEAL_ROTTING_DAYS`, default 14) and `owner` (the user responsible for it).
 
+`custom_fields` is an object of `definition_id => value` for the custom fields
+of the vault. Send the same object when creating or updating a deal; an empty
+value clears it. Custom field definitions are managed from the deals page
+(`POST/PUT/DELETE /vaults/{vault}/deals/fields`).
+
 ## Examples
 
 Create a deal:

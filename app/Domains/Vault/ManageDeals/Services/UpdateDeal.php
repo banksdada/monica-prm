@@ -37,6 +37,7 @@ class UpdateDeal extends BaseService implements ServiceInterface
             'amount' => 'nullable|numeric|min:0|max:9999999999999',
             'currency' => 'required|string|size:3',
             'expected_close_date' => 'nullable|date',
+            'custom_fields' => 'nullable|array',
         ];
     }
 
@@ -65,6 +66,8 @@ class UpdateDeal extends BaseService implements ServiceInterface
 
         $this->validateContactAndCompanyBelongToVault();
         $this->updateDeal();
+
+        (new SaveDealFieldValues)->execute($this->deal, $this->data['custom_fields'] ?? []);
 
         return $this->deal;
     }

@@ -45,7 +45,7 @@ class DealController extends ApiController
         $vault = $request->user()->account->vaults()->findOrFail($vaultId);
 
         $deals = $vault->deals()
-            ->with(['contact', 'company'])
+            ->with(['contact', 'company', 'owner', 'fieldValues'])
             ->when($request->has('stage'), fn ($query) => $query->where('stage', $request->input('stage')))
             ->orderBy('position')
             ->orderBy('id')
@@ -63,7 +63,7 @@ class DealController extends ApiController
     public function show(Request $request, string $vaultId, int $dealId)
     {
         $vault = $request->user()->account->vaults()->findOrFail($vaultId);
-        $deal = $vault->deals()->with(['contact', 'company'])->findOrFail($dealId);
+        $deal = $vault->deals()->with(['contact', 'company', 'owner', 'fieldValues'])->findOrFail($dealId);
 
         return new DealResource($deal);
     }
@@ -97,6 +97,7 @@ class DealController extends ApiController
             'amount' => $request->input('amount'),
             'currency' => $request->input('currency'),
             'expected_close_date' => $request->input('expected_close_date'),
+            'custom_fields' => $request->input('custom_fields'),
         ];
 
         $deal = (new CreateDeal)->execute($data);
@@ -137,6 +138,7 @@ class DealController extends ApiController
             'amount' => $request->input('amount', $deal->amount),
             'currency' => $request->input('currency', $deal->currency),
             'expected_close_date' => $request->input('expected_close_date', $deal->expected_close_date?->format('Y-m-d')),
+            'custom_fields' => $request->input('custom_fields'),
         ];
 
         $deal = (new UpdateDeal)->execute($data);

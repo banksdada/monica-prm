@@ -7,6 +7,7 @@ use App\Models\Company;
 use App\Models\Contact;
 use App\Models\Deal;
 use App\Models\DealActivity;
+use App\Models\DealFieldDefinition;
 use App\Models\DealSavedView;
 use App\Models\DealTask;
 use App\Models\User;
@@ -20,7 +21,7 @@ class DealIndexViewHelper
     public static function data(Vault $vault, User $user): array
     {
         $deals = Deal::where('vault_id', $vault->id)
-            ->with(['contact', 'company', 'owner'])
+            ->with(['contact', 'company', 'owner', 'fieldValues'])
             ->orderBy('position')
             ->orderBy('id')
             ->get();
@@ -34,11 +35,15 @@ class DealIndexViewHelper
             'currencies' => self::currencies($vault),
             'rotting_days' => (int) config('monica.deal_rotting_days', 14),
             'saved_views' => self::savedViews($vault, $user),
+            'custom_fields' => self::customFields($vault),
             'url' => [
                 'store' => route('vault.deals.store', [
                     'vault' => $vault->id,
                 ]),
                 'saved_view_store' => route('vault.deals.saved_view.store', [
+                    'vault' => $vault->id,
+                ]),
+                'field_store' => route('vault.deals.field.store', [
                     'vault' => $vault->id,
                 ]),
             ],
@@ -133,6 +138,7 @@ class DealIndexViewHelper
             'owners' => self::owners($vault),
             'currencies' => self::currencies($vault),
             'rotting_days' => (int) config('monica.deal_rotting_days', 14),
+            'custom_fields' => self::customFields($vault),
             'url' => [
                 'index' => route('vault.deals.index', [
                     'vault' => $vault->id,
@@ -260,6 +266,9 @@ class DealIndexViewHelper
                 'id' => $deal->owner->id,
                 'name' => $deal->owner->name,
             ] : null,
+            'custom_fields' => $deal->fieldValues
+                ->mapWithKeys(fn ($value) => [$value->deal_field_definition_id => $value->value])
+                ->all(),
             'contact' => $deal->contact !== null ? [
                 'id' => $deal->contact->id,
                 'name' => $deal->contact->name,
@@ -331,6 +340,43 @@ class DealIndexViewHelper
             ])
             ->values()
             ->all();
+    }
+
+    /**
+     * The custom field definitions of the vault.
+     */
+    public static function customFields(Vault $vault): array
+    {
+        return DealFieldDefinition::where('vault_id', $vault->id)
+            ->orderBy('position')
+            ->orderBy('id')
+            ->get()
+            ->map(fn (DealFieldDefinition $definition) => self::dtoField($vault->id, $definition))
+            ->values()
+            ->all();
+    }
+
+    /**
+     * Represent a custom field definition in the frontend.
+     */
+    public static function dtoField(string $vaultId, DealFieldDefinition $definition): array
+    {
+        return [
+            'id' => $definition->id,
+            'name' => $definition->name,
+            'type' => $definition->type,
+            'options' => $definition->options ?? [],
+            'url' => [
+                'update' => route('vault.deals.field.update', [
+                    'vault' => $vaultId,
+                    'field' => $definition->id,
+                ]),
+                'destroy' => route('vault.deals.field.destroy', [
+                    'vault' => $vaultId,
+                    'field' => $definition->id,
+                ]),
+            ],
+        ];
     }
 
     /**

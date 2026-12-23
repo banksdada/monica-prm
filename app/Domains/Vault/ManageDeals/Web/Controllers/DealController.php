@@ -55,6 +55,7 @@ class DealController extends Controller
             'amount' => $request->input('amount'),
             'currency' => $request->input('currency'),
             'expected_close_date' => $request->input('expected_close_date'),
+            'custom_fields' => $request->input('custom_fields'),
         ];
 
         $deal = (new CreateDeal)->execute($data);
@@ -80,6 +81,7 @@ class DealController extends Controller
             'amount' => $request->input('amount'),
             'currency' => $request->input('currency'),
             'expected_close_date' => $request->input('expected_close_date'),
+            'custom_fields' => $request->input('custom_fields'),
         ];
 
         $deal = (new UpdateDeal)->execute($data);

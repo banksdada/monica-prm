@@ -42,6 +42,9 @@ class DealResource extends JsonResource
                 'id' => $this->company->id,
                 'name' => $this->company->name,
             ] : null,
+            'custom_fields' => $this->fieldValues
+                ->mapWithKeys(fn ($value) => [$value->deal_field_definition_id => $value->value])
+                ->all(),
             'created_at' => DateHelper::getTimestamp($this->created_at),
             'updated_at' => DateHelper::getTimestamp($this->updated_at),
             'links' => [

@@ -209,4 +209,14 @@ class Deal extends Model
     {
         return $this->hasMany(DealTask::class);
     }
+
+    /**
+     * Get the custom field values associated with the deal.
+     *
+     * @return \Illuminate\Database\Eloquent\Relations\HasMany<\App\Models\DealFieldValue, $this>
+     */
+    public function fieldValues(): HasMany
+    {
+        return $this->hasMany(DealFieldValue::class);
+    }
 }

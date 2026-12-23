@@ -36,6 +36,7 @@ class CreateDeal extends BaseService implements ServiceInterface
             'amount' => 'nullable|numeric|min:0|max:9999999999999',
             'currency' => 'nullable|string|size:3',
             'expected_close_date' => 'nullable|date',
+            'custom_fields' => 'nullable|array',
         ];
     }
 
@@ -63,6 +64,7 @@ class CreateDeal extends BaseService implements ServiceInterface
 
         $this->createDeal();
 
+        (new SaveDealFieldValues)->execute($this->deal, $this->data['custom_fields'] ?? []);
         (new RecordDealActivity)->execute($this->deal, $this->author, DealActivity::TYPE_CREATED);
         (new DispatchWebhookEvent)->execute($this->vault, Webhook::EVENT_DEAL_CREATED, DispatchWebhookEvent::dealPayload($this->deal));
 
