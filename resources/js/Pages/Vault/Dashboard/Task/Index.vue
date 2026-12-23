@@ -12,13 +12,23 @@
         </div>
 
         <div v-for="task in data" :key="task.id" class="mb-6">
-          <!-- person name -->
+          <!-- person or deal name -->
           <div class="mb-2 flex items-center">
-            <avatar :data="task.contact.avatar" :class="'me-2 h-5 w-5 rounded-full'" />
+            <template v-if="task.contact">
+              <avatar :data="task.contact.avatar" :class="'me-2 h-5 w-5 rounded-full'" />
 
-            <InertiaLink :href="task.contact.url.show" class="text-blue-500 hover:underline">
-              {{ task.contact.name }}
-            </InertiaLink>
+              <InertiaLink :href="task.contact.url.show" class="text-blue-500 hover:underline">
+                {{ task.contact.name }}
+              </InertiaLink>
+            </template>
+
+            <template v-else-if="task.deal">
+              <span class="me-2"> 💼 </span>
+
+              <InertiaLink :href="task.deal.url.show" class="text-blue-500 hover:underline">
+                {{ task.deal.name }}
+              </InertiaLink>
+            </template>
           </div>
 
           <!-- tasks -->

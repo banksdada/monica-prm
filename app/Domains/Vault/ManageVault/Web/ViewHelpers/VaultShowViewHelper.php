@@ -5,6 +5,7 @@ namespace App\Domains\Vault\ManageVault\Web\ViewHelpers;
 use App\Helpers\DateHelper;
 use App\Models\Contact;
 use App\Models\ContactTask;
+use App\Models\DealTask;
 use App\Models\MoodTrackingEvent;
 use App\Models\MoodTrackingParameter;
 use App\Models\User;
@@ -154,6 +155,47 @@ class VaultShowViewHelper
                     ],
                 ],
             ]);
+
+        $dealTasks = DealTask::whereHas('deal', fn ($query) => $query->where('vault_id', $vault->id))
+            ->where('completed', false)
+            ->where('due_at', '<=', Carbon::now()->addDays(30))
+            ->with('deal')
+            ->get()
+            ->map(fn (DealTask $task) => [
+                'id' => 'deal-'.$task->id,
+                'label' => $task->label,
+                'description' => $task->description,
+                'completed' => $task->completed,
+                'completed_at' => null,
+                'due_at' => $task->due_at !== null ? [
+                    'formatted' => DateHelper::format($task->due_at, $user),
+                    'value' => $task->due_at->format('Y-m-d'),
+                    'is_late' => $task->due_at->isPast(),
+                ] : null,
+                'url' => [
+                    'toggle' => route('vault.deals.task.toggle', [
+                        'vault' => $vault->id,
+                        'deal' => $task->deal_id,
+                        'task' => $task->id,
+                    ]),
+                ],
+                'contact' => null,
+                'deal' => [
+                    'id' => $task->deal_id,
+                    'name' => $task->deal->name,
+                    'url' => [
+                        'show' => route('vault.deals.show', [
+                            'vault' => $vault->id,
+                            'deal' => $task->deal_id,
+                        ]),
+                    ],
+                ],
+            ]);
+
+        $tasksCollection = $tasksCollection
+            ->concat($dealTasks)
+            ->sortBy(fn (array $task) => $task['due_at']['value'] ?? '9999-12-31')
+            ->values();
 
         return [
             'tasks' => $tasksCollection,

@@ -6,6 +6,8 @@ use App\Domains\Vault\ManageVault\Web\ViewHelpers\VaultShowViewHelper;
 use App\Models\Contact;
 use App\Models\ContactReminder;
 use App\Models\ContactTask;
+use App\Models\Deal;
+use App\Models\DealTask;
 use App\Models\MoodTrackingEvent;
 use App\Models\MoodTrackingParameter;
 use App\Models\User;
@@ -250,6 +252,32 @@ class VaultShowViewHelperTest extends TestCase
             ],
             $array['tasks']->toArray()
         );
+    }
+
+    /** @test */
+    public function it_includes_the_tasks_of_deals_in_the_due_tasks(): void
+    {
+        Carbon::setTestNow(Carbon::create(2022, 1, 1));
+        $user = User::factory()->create();
+        $vault = Vault::factory()->create();
+        $deal = Deal::create([
+            'vault_id' => $vault->id,
+            'name' => 'A deal',
+            'stage' => Deal::STAGE_LEAD,
+            'currency' => 'USD',
+        ]);
+        DealTask::create([
+            'deal_id' => $deal->id,
+            'label' => 'Call the client',
+            'due_at' => '2021-01-01',
+        ]);
+
+        $array = VaultShowViewHelper::dueTasks($vault, $user);
+
+        $this->assertCount(1, $array['tasks']);
+        $this->assertNull($array['tasks'][0]['contact']);
+        $this->assertEquals($deal->id, $array['tasks'][0]['deal']['id']);
+        $this->assertEquals('Call the client', $array['tasks'][0]['label']);
     }
 
     /** @test */

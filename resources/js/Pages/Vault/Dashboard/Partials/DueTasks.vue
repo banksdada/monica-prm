@@ -66,13 +66,23 @@ const toggle = (task) => {
                 <span>{{ task.due_at.formatted }}</span>
               </span>
 
-              <!-- contact -->
+              <!-- contact or deal -->
               <div class="flex items-center">
-                <Avatar :data="task.contact.avatar" :class="'me-2 h-5 w-5 rounded-full'" />
+                <template v-if="task.contact">
+                  <Avatar :data="task.contact.avatar" :class="'me-2 h-5 w-5 rounded-full'" />
 
-                <Link :href="task.contact.url.show" class="text-blue-500 hover:underline">
-                  {{ task.contact.name }}
-                </Link>
+                  <Link :href="task.contact.url.show" class="text-blue-500 hover:underline">
+                    {{ task.contact.name }}
+                  </Link>
+                </template>
+
+                <template v-else-if="task.deal">
+                  <span class="me-2"> 💼 </span>
+
+                  <Link :href="task.deal.url.show" class="text-blue-500 hover:underline">
+                    {{ task.deal.name }}
+                  </Link>
+                </template>
               </div>
             </div>
           </div>
