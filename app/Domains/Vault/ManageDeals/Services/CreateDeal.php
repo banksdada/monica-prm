@@ -2,11 +2,13 @@
 
 namespace App\Domains\Vault\ManageDeals\Services;
 
+use App\Domains\Vault\ManageWebhooks\Services\DispatchWebhookEvent;
 use App\Interfaces\ServiceInterface;
 use App\Models\Company;
 use App\Models\Contact;
 use App\Models\Deal;
 use App\Models\DealActivity;
+use App\Models\Webhook;
 use App\Services\BaseService;
 use Carbon\Carbon;
 
@@ -62,6 +64,7 @@ class CreateDeal extends BaseService implements ServiceInterface
         $this->createDeal();
 
         (new RecordDealActivity)->execute($this->deal, $this->author, DealActivity::TYPE_CREATED);
+        (new DispatchWebhookEvent)->execute($this->vault, Webhook::EVENT_DEAL_CREATED, DispatchWebhookEvent::dealPayload($this->deal));
 
         return $this->deal;
     }

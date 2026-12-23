@@ -164,6 +164,16 @@ class Vault extends Model
     }
 
     /**
+     * Get the webhooks associated with the vault.
+     *
+     * @return \Illuminate\Database\Eloquent\Relations\HasMany<\App\Models\Webhook, $this>
+     */
+    public function webhooks(): HasMany
+    {
+        return $this->hasMany(Webhook::class);
+    }
+
+    /**
      * Get the groups associated with the vault.
      *
      * @return \Illuminate\Database\Eloquent\Relations\HasMany<\App\Models\Group, $this>

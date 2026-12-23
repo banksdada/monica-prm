@@ -2,9 +2,11 @@
 
 namespace App\Domains\Vault\ManageDeals\Services;
 
+use App\Domains\Vault\ManageWebhooks\Services\DispatchWebhookEvent;
 use App\Interfaces\ServiceInterface;
 use App\Models\Deal;
 use App\Models\DealActivity;
+use App\Models\Webhook;
 use App\Services\BaseService;
 
 class CreateDealActivity extends BaseService implements ServiceInterface
@@ -45,11 +47,22 @@ class CreateDealActivity extends BaseService implements ServiceInterface
         $deal = Deal::where('vault_id', $this->vault->id)
             ->findOrFail($data['deal_id']);
 
-        return (new RecordDealActivity)->execute(
+        $activity = (new RecordDealActivity)->execute(
             $deal,
             $this->author,
             DealActivity::TYPE_NOTE,
             $data['body'],
         );
+
+        (new DispatchWebhookEvent)->execute($this->vault, Webhook::EVENT_DEAL_ACTIVITY_CREATED, [
+            'deal' => DispatchWebhookEvent::dealPayload($deal),
+            'activity' => [
+                'id' => $activity->id,
+                'type' => $activity->type,
+                'body' => $activity->body,
+            ],
+        ]);
+
+        return $activity;
     }
 }

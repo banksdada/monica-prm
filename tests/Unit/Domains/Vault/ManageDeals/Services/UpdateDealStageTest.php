@@ -70,6 +70,36 @@ class UpdateDealStageTest extends TestCase
     }
 
     /** @test */
+    public function it_dispatches_a_webhook_when_the_stage_changes(): void
+    {
+        \Illuminate\Support\Facades\Queue::fake();
+
+        $user = $this->createUser();
+        $vault = $this->setPermissionInVault($user, Vault::PERMISSION_EDIT, $this->createVault($user->account));
+        $deal = Deal::create(['vault_id' => $vault->id, 'name' => 'A deal', 'stage' => Deal::STAGE_LEAD, 'currency' => 'USD']);
+
+        \App\Models\Webhook::create([
+            'vault_id' => $vault->id,
+            'name' => 'My website',
+            'url' => 'https://example.com/hooks/crm',
+            'secret' => 'a-secret',
+        ]);
+
+        (new UpdateDealStage)->execute([
+            'account_id' => $user->account_id,
+            'author_id' => $user->id,
+            'vault_id' => $vault->id,
+            'deal_id' => $deal->id,
+            'stage' => Deal::STAGE_WON,
+        ]);
+
+        \Illuminate\Support\Facades\Queue::assertPushed(\App\Domains\Vault\ManageWebhooks\Jobs\SendWebhook::class, function ($job) {
+            return $job->event === \App\Models\Webhook::EVENT_DEAL_STAGE_CHANGED
+                && $job->payload['data']['previous_stage'] === Deal::STAGE_LEAD;
+        });
+    }
+
+    /** @test */
     public function it_fails_if_the_user_cant_edit_the_vault(): void
     {
         $this->expectException(NotEnoughPermissionException::class);

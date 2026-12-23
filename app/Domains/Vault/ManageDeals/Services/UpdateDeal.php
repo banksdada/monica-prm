@@ -2,11 +2,13 @@
 
 namespace App\Domains\Vault\ManageDeals\Services;
 
+use App\Domains\Vault\ManageWebhooks\Services\DispatchWebhookEvent;
 use App\Interfaces\ServiceInterface;
 use App\Models\Company;
 use App\Models\Contact;
 use App\Models\Deal;
 use App\Models\DealActivity;
+use App\Models\Webhook;
 use App\Services\BaseService;
 use Carbon\Carbon;
 
@@ -109,7 +111,12 @@ class UpdateDeal extends BaseService implements ServiceInterface
                 'from' => $oldStage,
                 'to' => $this->deal->stage,
             ]);
+            (new DispatchWebhookEvent)->execute($this->vault, Webhook::EVENT_DEAL_STAGE_CHANGED, DispatchWebhookEvent::dealPayload($this->deal) + [
+                'previous_stage' => $oldStage,
+            ]);
         }
+
+        (new DispatchWebhookEvent)->execute($this->vault, Webhook::EVENT_DEAL_UPDATED, DispatchWebhookEvent::dealPayload($this->deal));
     }
 
     private function nextPosition(string $stage): int

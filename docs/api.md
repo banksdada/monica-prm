@@ -46,6 +46,11 @@ Use `read` only when a service just displays data.
 | GET       | `/api/vaults/{vault}/companies/{company}`                | read    | one company                             |
 | GET       | `/api/vaults/{vault}/contacts`                           | read    | list contacts                           |
 | GET       | `/api/vaults/{vault}/contacts/{contact}`                 | read    | one contact                             |
+| GET       | `/api/vaults/{vault}/webhooks`                           | read    | list webhooks                           |
+| POST      | `/api/vaults/{vault}/webhooks`                           | write   | create a webhook                        |
+| GET       | `/api/vaults/{vault}/webhooks/{webhook}`                 | read    | one webhook                             |
+| PUT/PATCH | `/api/vaults/{vault}/webhooks/{webhook}`                 | write   | update a webhook                        |
+| DELETE    | `/api/vaults/{vault}/webhooks/{webhook}`                 | write   | delete a webhook                        |
 
 Deal stages: `lead`, `qualified`, `proposal`, `negotiation`, `won`, `lost`.
 

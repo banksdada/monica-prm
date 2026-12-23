@@ -5,6 +5,7 @@ use App\Domains\Settings\ManageUsers\Api\Controllers\UserController;
 use App\Domains\Vault\ManageCompanies\Api\Controllers\CompanyController;
 use App\Domains\Vault\ManageDeals\Api\Controllers\DealController;
 use App\Domains\Vault\ManageVault\Api\Controllers\VaultController;
+use App\Domains\Vault\ManageWebhooks\Api\Controllers\WebhookController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -35,5 +36,6 @@ Route::middleware('auth:sanctum')->name('api.')->group(function () {
         Route::delete('deals/{deal}/activities/{activity}', [DealController::class, 'destroyActivity'])->name('deals.activities.destroy');
         Route::apiResource('companies', CompanyController::class)->only(['index', 'show']);
         Route::apiResource('contacts', ContactController::class)->only(['index', 'show']);
+        Route::apiResource('webhooks', WebhookController::class);
     });
 });

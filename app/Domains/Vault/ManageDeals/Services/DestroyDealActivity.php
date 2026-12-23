@@ -2,8 +2,10 @@
 
 namespace App\Domains\Vault\ManageDeals\Services;
 
+use App\Domains\Vault\ManageWebhooks\Services\DispatchWebhookEvent;
 use App\Interfaces\ServiceInterface;
 use App\Models\Deal;
+use App\Models\Webhook;
 use App\Services\BaseService;
 
 class DestroyDealActivity extends BaseService implements ServiceInterface
@@ -44,9 +46,21 @@ class DestroyDealActivity extends BaseService implements ServiceInterface
         $deal = Deal::where('vault_id', $this->vault->id)
             ->findOrFail($data['deal_id']);
 
-        $deal->activities()
-            ->findOrFail($data['deal_activity_id'])
-            ->delete();
+        $activity = $deal->activities()
+            ->findOrFail($data['deal_activity_id']);
+
+        $payload = [
+            'deal' => DispatchWebhookEvent::dealPayload($deal),
+            'activity' => [
+                'id' => $activity->id,
+                'type' => $activity->type,
+                'body' => $activity->body,
+            ],
+        ];
+
+        $activity->delete();
+
+        (new DispatchWebhookEvent)->execute($this->vault, Webhook::EVENT_DEAL_ACTIVITY_DELETED, $payload);
 
         return true;
     }

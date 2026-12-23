@@ -91,6 +91,45 @@ CORS_ALLOWED_ORIGINS=https://app.yoursite.com
 
 Requests from other origins are then rejected by the browser.
 
+## Receiving events: webhooks
+
+Instead of polling the API, your app can receive events. Create a webhook
+(`POST /api/vaults/{vault}/webhooks`) with the URL of your service:
+
+```json
+{
+  "name": "My website",
+  "url": "https://www.yoursite.com/hooks/crm",
+  "events": ["deal.created", "deal.stage_changed", "deal.activity_created"]
+}
+```
+
+Leave `events` out to receive everything. Available events:
+
+`deal.created`, `deal.updated`, `deal.stage_changed`, `deal.deleted`,
+`deal.activity_created`, `deal.activity_deleted`.
+
+Every delivery is a `POST` with:
+
+- `X-Monica-Event`: the event name
+- `X-Monica-Signature`: `sha256=<hmac>` of the raw body, using the webhook `secret`
+
+Verify it before trusting the payload (Node example):
+
+```js
+import crypto from 'node:crypto';
+
+export function verify(req) {
+  const expected =
+    'sha256=' + crypto.createHmac('sha256', process.env.CRM_WEBHOOK_SECRET).update(req.rawBody).digest('hex');
+
+  return crypto.timingSafeEqual(Buffer.from(expected), Buffer.from(req.headers['x-monica-signature']));
+}
+```
+
+Retries: the delivery is queued and retried up to 3 times on failure. Answer
+with a 2xx status quickly and process the event asynchronously.
+
 ## Security rules
 
 - One token per service, named after it.
