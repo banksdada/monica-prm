@@ -154,7 +154,7 @@ RUN install-composer.sh
 
 RUN set -ex; \
     mkdir -p storage/framework/views; \
-    composer install --no-progress --no-interaction --prefer-dist --no-optimize-autoloader --no-dev; \
+    composer install --no-progress --no-interaction --prefer-dist --no-autoloader --no-dev; \
     composer clear-cache; \
     rm -rf .composer
 
