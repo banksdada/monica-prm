@@ -147,13 +147,14 @@ RUN set -ex; \
     chown -R www-data:www-data bootstrap/cache storage; \
     chmod -R g+w bootstrap/cache storage
 
-# Composer
+# Composer (install without dev deps, skip optimize-autoloader for faster builds;
+# optimize later via `composer dump-autoload --optimize` if needed)
 COPY scripts/docker/install-composer.sh /usr/local/sbin/
 RUN install-composer.sh
 
 RUN set -ex; \
     mkdir -p storage/framework/views; \
-    composer install --no-progress --no-interaction --prefer-dist --optimize-autoloader --no-dev; \
+    composer install --no-progress --no-interaction --prefer-dist --no-optimize-autoloader --no-dev; \
     composer clear-cache; \
     rm -rf .composer
 
