@@ -71,10 +71,8 @@ RUN set -ex; \
         soap \
     ; \
     pecl install APCu; \
-    pecl install redis; \
     docker-php-ext-enable \
         apcu \
-        redis \
     ; \
     apt-mark auto '.*' > /dev/null; \
     apt-mark manual $savedAptMark; \
